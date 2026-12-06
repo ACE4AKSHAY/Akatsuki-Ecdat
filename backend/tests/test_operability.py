@@ -267,3 +267,10 @@ def test_committed_openapi_contract_matches_application():
         "python -c \"import json; from backend.main import app; "
         "json.dump(app.openapi(), open('openapi.json','w'), indent=2)\""
     )
+
+
+def test_openapi_upload_declares_binary_file_content():
+    schema = app.openapi()
+    body = schema["paths"]["/scans/upload"]["post"]["requestBody"]["content"]["multipart/form-data"]["schema"]
+    component = schema["components"]["schemas"][body["$ref"].rsplit("/", 1)[-1]]
+    assert component["properties"]["file"]["format"] == "binary"

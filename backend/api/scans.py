@@ -100,7 +100,7 @@ def create_scan(
 
 
 @router.post("/upload", response_model=ScanResponse, status_code=202)
-async def upload_scan(file: UploadFile = File(...), sourceType: str = Form("upload"), db: Session = Depends(get_db)):
+async def upload_scan(file: UploadFile = File(..., json_schema_extra={"format": "binary"}), sourceType: str = Form("upload"), db: Session = Depends(get_db)):
     """Persist a single source file, ZIP workspace, or image SBOM before queueing."""
     if sourceType not in ("upload", "image", "network"):
         raise HTTPException(422, "Upload source must be upload, image, or network.")

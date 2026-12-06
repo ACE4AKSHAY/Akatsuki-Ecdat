@@ -23,6 +23,7 @@ Nothing pending.
 - CBOM comparison retains identical algorithms from different report endpoints and file locations.
 - Imported SSH key-establishment/signing findings use SSH-specific manual review rather than a TLS migration playbook. Unrecognized network algorithms keep unknown policy status through exact registry matching.
 - Native report validation rejects unsafe binding paths, conflicting protocol results, malformed fields and bounded-input violations. Missing or failed checks cannot become protocol rejection evidence.
+- File uploads explicitly declare binary content in OpenAPI so supported FastAPI versions on Python 3.10/3.12 produce the same committed contract.
 
 ## [1.3.0] - 2026-11-19
 
