@@ -1,0 +1,2070 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ECDAT Backend API (Module M7)",
+    "description": "Enterprise Cryptographic Discovery & Analysis Tool (ECDAT) Backend API.\nCoordinates discovery scanning, Mosca quantum risk assessment, PQC recommendations, and CycloneDX 1.6 Cryptography Bill of Materials (CBOM) export.",
+    "version": "1.3.0"
+  },
+  "paths": {
+    "/scans": {
+      "delete": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "Delete All Scans",
+        "description": "Remove all saved history; reject the whole action while any scan is active.",
+        "operationId": "delete_all_scans_scans_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "Create Scan",
+        "description": "Kicks off an asynchronous cryptographic discovery scan.\nReturns immediately with a scanId and 'queued' status.",
+        "operationId": "create_scan_scans_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "List Scans",
+        "description": "Lists recent scans.",
+        "operationId": "list_scans_scans_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScanResponse"
+                  },
+                  "title": "Response List Scans Scans Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scans/{scan_id}": {
+      "delete": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "Delete Scan",
+        "description": "Remove a finished scan and its saved results. Input files are retained.",
+        "operationId": "delete_scan_scans__scan_id__delete",
+        "parameters": [
+          {
+            "name": "scan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "Get Scan",
+        "description": "Polls the status of an ongoing or completed scan.",
+        "operationId": "get_scan_scans__scan_id__get",
+        "parameters": [
+          {
+            "name": "scan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scans/upload": {
+      "post": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "Upload Scan",
+        "description": "Persist a single source file, ZIP workspace, or image SBOM before queueing.",
+        "operationId": "upload_scan_scans_upload_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_scan_scans_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assets": {
+      "get": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "List Assets",
+        "description": "Returns paginated assets matching filter criteria.\nIf 'z' query parameter is provided, recomputes Mosca r = (X+Y)/Z and risk tier dynamically!",
+        "operationId": "list_assets_assets_get",
+        "parameters": [
+          {
+            "name": "scanId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by scan job ID",
+              "title": "Scanid"
+            },
+            "description": "Filter by scan job ID"
+          },
+          {
+            "name": "riskTier",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by risk tier (Critical, High, Medium, Low)",
+              "title": "Risktier"
+            },
+            "description": "Filter by risk tier (Critical, High, Medium, Low)"
+          },
+          {
+            "name": "exposure",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by exposure (external-facing, internal-only)",
+              "title": "Exposure"
+            },
+            "description": "Filter by exposure (external-facing, internal-only)"
+          },
+          {
+            "name": "businessCriticality",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by business criticality",
+              "title": "Businesscriticality"
+            },
+            "description": "Filter by business criticality"
+          },
+          {
+            "name": "algorithm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by algorithm name (e.g. SHA-1, RSA-2048)",
+              "title": "Algorithm"
+            },
+            "description": "Filter by algorithm name (e.g. SHA-1, RSA-2048)"
+          },
+          {
+            "name": "usageContext",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by inferred use (signing, transport, password-storage…)",
+              "title": "Usagecontext"
+            },
+            "description": "Filter by inferred use (signing, transport, password-storage…)"
+          },
+          {
+            "name": "artifactType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by artifact type (algorithm, certificate, protocol…)",
+              "title": "Artifacttype"
+            },
+            "description": "Filter by artifact type (algorithm, certificate, protocol…)"
+          },
+          {
+            "name": "migrationAction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by selected action (replace, hybridize, retain…)",
+              "title": "Migrationaction"
+            },
+            "description": "Filter by selected action (replace, hybridize, retain…)"
+          },
+          {
+            "name": "readinessTier",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by migration readiness tier",
+              "title": "Readinesstier"
+            },
+            "description": "Filter by migration readiness tier"
+          },
+          {
+            "name": "hndlTier",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by HNDL exposure tier",
+              "title": "Hndltier"
+            },
+            "description": "Filter by HNDL exposure tier"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Items per page",
+              "default": 50,
+              "title": "Pagesize"
+            },
+            "description": "Items per page"
+          },
+          {
+            "name": "z",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 50.0,
+                  "minimum": 0.5
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Interactive threat-timeline Z slider override",
+              "title": "Z"
+            },
+            "description": "Interactive threat-timeline Z slider override"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetSummaryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assets/{asset_id}": {
+      "get": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "Get Asset Detail",
+        "description": "Returns full asset details including exact file/line, complete Mosca breakdown,\nand side-by-side migration recommendation.",
+        "operationId": "get_asset_detail_assets__asset_id__get",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assets/{asset_id}/context": {
+      "patch": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "Update Asset Context",
+        "description": "Let an operator confirm the use context and re-plan the migration.",
+        "operationId": "update_asset_context_assets__asset_id__context_patch",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetContextUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cbom/{scan_id}/diff": {
+      "get": {
+        "tags": [
+          "CBOM"
+        ],
+        "summary": "Diff Cbom",
+        "description": "Compare two completed scans of the same estate and report crypto drift.",
+        "operationId": "diff_cbom_cbom__scan_id__diff_get",
+        "parameters": [
+          {
+            "name": "scan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scan Id"
+            }
+          },
+          {
+            "name": "against",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Scan id to compare with (the older scan)",
+              "title": "Against"
+            },
+            "description": "Scan id to compare with (the older scan)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cbom/{scan_id}": {
+      "get": {
+        "tags": [
+          "CBOM"
+        ],
+        "summary": "Download Cbom Json",
+        "description": "Returns the standardized CycloneDX 1.6 CBOM document for the specified scan ID.\nDelivered with Content-Disposition: attachment.",
+        "operationId": "download_cbom_json_cbom__scan_id__get",
+        "parameters": [
+          {
+            "name": "scan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/{scan_id}": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Export Scan Report",
+        "description": "Generates and downloads a report for the specified scan.",
+        "operationId": "export_scan_report_reports__scan_id__get",
+        "parameters": [
+          {
+            "name": "scan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scan Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pdf",
+                "csv",
+                "xlsx",
+                "json",
+                "sarif"
+              ],
+              "type": "string",
+              "description": "Report format: pdf, csv, xlsx, json, or sarif",
+              "default": "json",
+              "title": "Format"
+            },
+            "description": "Report format: pdf, csv, xlsx, json, or sarif"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config/threat-model": {
+      "get": {
+        "tags": [
+          "Configuration"
+        ],
+        "summary": "Get Threat Model Config",
+        "description": "Returns the current threat model assumptions and risk weights.",
+        "operationId": "get_threat_model_config_config_threat_model_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Configuration"
+        ],
+        "summary": "Update Threat Model Config",
+        "description": "Updates the stored default threat-model config (Z timeline, risk weights).",
+        "operationId": "update_threat_model_config_config_threat_model_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThreatModelUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/standards": {
+      "get": {
+        "tags": [
+          "Standards"
+        ],
+        "summary": "List Standards",
+        "operationId": "list_standards_standards_get",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Return candidates for a migration path",
+              "title": "Path"
+            },
+            "description": "Return candidates for a migration path"
+          },
+          {
+            "name": "family",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter entries by family",
+              "title": "Family"
+            },
+            "description": "Filter entries by family"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter entries by standards maturity",
+              "title": "Status"
+            },
+            "description": "Filter entries by standards maturity"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Free-text search over names, aliases and standards",
+              "title": "Q"
+            },
+            "description": "Free-text search over names, aliases and standards"
+          },
+          {
+            "name": "complianceTarget",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "NIST-general or CNSA2.0",
+              "default": "NIST-general",
+              "title": "Compliancetarget"
+            },
+            "description": "NIST-general or CNSA2.0"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/standards/{entry_id}": {
+      "get": {
+        "tags": [
+          "Standards"
+        ],
+        "summary": "Get Standard",
+        "operationId": "get_standard_standards__entry_id__get",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/roadmap/{scan_id}": {
+      "get": {
+        "tags": [
+          "Roadmap"
+        ],
+        "summary": "Get Roadmap",
+        "description": "Group a scan's assets into phased, ordered migration work.",
+        "operationId": "get_roadmap_roadmap__scan_id__get",
+        "parameters": [
+          {
+            "name": "scan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Health Check",
+        "description": "Liveness probe — the process is up and serving requests.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Readiness Check",
+        "description": "Readiness probe — dependencies the API needs are reachable and loaded.",
+        "operationId": "readiness_check_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Metrics Endpoint",
+        "description": "Prometheus-format metrics. Token-protected like every other data route.",
+        "operationId": "metrics_endpoint_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AlgorithmProperties": {
+        "properties": {
+          "primitive": {
+            "type": "string",
+            "title": "Primitive"
+          },
+          "parameterSetIdentifier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parametersetidentifier"
+          },
+          "executionEnvironment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executionenvironment",
+            "default": "software-plain-ram"
+          },
+          "implementationPlatform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implementationplatform",
+            "default": "generic"
+          },
+          "cryptoFunctions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cryptofunctions"
+          },
+          "classicalSecurityLevel": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classicalsecuritylevel"
+          },
+          "nistQuantumSecurityLevel": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nistquantumsecuritylevel"
+          }
+        },
+        "type": "object",
+        "required": [
+          "primitive"
+        ],
+        "title": "AlgorithmProperties"
+      },
+      "AssetContextUpdateRequest": {
+        "properties": {
+          "usageContext": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "encryption",
+                  "signing",
+                  "token-signing",
+                  "firmware-signing",
+                  "hashing",
+                  "integrity",
+                  "password-storage",
+                  "key-establishment",
+                  "transport",
+                  "key-management",
+                  "certificate",
+                  "data-protection",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usagecontext"
+          },
+          "artifactType": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "algorithm",
+                  "certificate",
+                  "protocol",
+                  "library",
+                  "hardware-module",
+                  "cloud-service",
+                  "key-reference"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifacttype"
+          },
+          "complianceTarget": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NIST-general",
+                  "CNSA2.0"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compliancetarget"
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator",
+            "description": "Who applied the override; recorded in the audit trail"
+          }
+        },
+        "type": "object",
+        "title": "AssetContextUpdateRequest"
+      },
+      "AssetDetailResponse": {
+        "properties": {
+          "asset": {
+            "$ref": "#/components/schemas/CanonicalCBOMAsset"
+          },
+          "moscaBreakdown": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Moscabreakdown"
+          },
+          "recommendation": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Recommendation"
+          },
+          "assessment": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Assessment"
+          },
+          "strategy": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Strategy"
+          },
+          "relationships": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Relationships"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset",
+          "moscaBreakdown",
+          "recommendation"
+        ],
+        "title": "AssetDetailResponse"
+      },
+      "AssetSummaryResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CanonicalCBOMAsset"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "pageSize": {
+            "type": "integer",
+            "title": "Pagesize"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          },
+          "zUsed": {
+            "type": "number",
+            "title": "Zused"
+          },
+          "criticalCount": {
+            "type": "integer",
+            "title": "Criticalcount"
+          },
+          "highCount": {
+            "type": "integer",
+            "title": "Highcount"
+          },
+          "mediumCount": {
+            "type": "integer",
+            "title": "Mediumcount"
+          },
+          "lowCount": {
+            "type": "integer",
+            "title": "Lowcount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "pages",
+          "zUsed",
+          "criticalCount",
+          "highCount",
+          "mediumCount",
+          "lowCount"
+        ],
+        "title": "AssetSummaryResponse"
+      },
+      "Body_upload_scan_scans_upload_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "sourceType": {
+            "type": "string",
+            "title": "Sourcetype",
+            "default": "upload"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_scan_scans_upload_post"
+      },
+      "CanonicalCBOMAsset": {
+        "properties": {
+          "bom-ref": {
+            "type": "string",
+            "title": "Bom-Ref"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "default": "cryptographic-asset"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "cryptoProperties": {
+            "$ref": "#/components/schemas/CryptoProperties"
+          },
+          "occurrences": {
+            "items": {
+              "$ref": "#/components/schemas/Occurrence"
+            },
+            "type": "array",
+            "title": "Occurrences"
+          },
+          "ecdatEnrichment": {
+            "$ref": "#/components/schemas/EcdatEnrichment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bom-ref",
+          "name",
+          "cryptoProperties",
+          "ecdatEnrichment"
+        ],
+        "title": "CanonicalCBOMAsset"
+      },
+      "CryptoProperties": {
+        "properties": {
+          "assetType": {
+            "type": "string",
+            "title": "Assettype",
+            "default": "algorithm"
+          },
+          "algorithmProperties": {
+            "$ref": "#/components/schemas/AlgorithmProperties"
+          },
+          "oid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "algorithmProperties"
+        ],
+        "title": "CryptoProperties"
+      },
+      "EcdatEnrichment": {
+        "properties": {
+          "quantumVulnerable": {
+            "type": "boolean",
+            "title": "Quantumvulnerable"
+          },
+          "vulnerabilityReason": {
+            "type": "string",
+            "title": "Vulnerabilityreason"
+          },
+          "businessCriticality": {
+            "type": "string",
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Businesscriticality"
+          },
+          "dataClassification": {
+            "type": "string",
+            "title": "Dataclassification"
+          },
+          "exposure": {
+            "type": "string",
+            "title": "Exposure"
+          },
+          "estimatedShelfLifeYears": {
+            "type": "number",
+            "title": "Estimatedshelflifeyears"
+          },
+          "estimatedMigrationEffortYears": {
+            "type": "number",
+            "title": "Estimatedmigrationeffortyears"
+          },
+          "moscaX": {
+            "type": "number",
+            "title": "Moscax"
+          },
+          "moscaY": {
+            "type": "number",
+            "title": "Moscay"
+          },
+          "moscaZ": {
+            "type": "number",
+            "title": "Moscaz"
+          },
+          "moscaR": {
+            "type": "number",
+            "title": "Moscar"
+          },
+          "moscaRiskTier": {
+            "type": "string",
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Moscarisktier"
+          },
+          "recommendedReplacement": {
+            "type": "string",
+            "title": "Recommendedreplacement"
+          },
+          "referenceStandard": {
+            "type": "string",
+            "title": "Referencestandard"
+          },
+          "riskScore": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Riskscore"
+          },
+          "autoEscalated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autoescalated",
+            "default": false
+          },
+          "escalationReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalationreason"
+          },
+          "recommendationMode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendationmode"
+          },
+          "migrationComplexity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Migrationcomplexity"
+          },
+          "relativeSizeDelta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relativesizedelta"
+          },
+          "usageContext": {
+            "type": "string",
+            "title": "Usagecontext",
+            "default": "unknown"
+          },
+          "contextConfidence": {
+            "type": "number",
+            "title": "Contextconfidence",
+            "default": 0.0
+          },
+          "artifactType": {
+            "type": "string",
+            "title": "Artifacttype",
+            "default": "algorithm"
+          },
+          "classicalStatus": {
+            "type": "string",
+            "title": "Classicalstatus",
+            "default": "unknown"
+          },
+          "quantumStatus": {
+            "type": "string",
+            "title": "Quantumstatus",
+            "default": "unknown"
+          },
+          "standardsMaturity": {
+            "type": "string",
+            "title": "Standardsmaturity",
+            "default": "not-applicable"
+          },
+          "migrationAction": {
+            "type": "string",
+            "title": "Migrationaction",
+            "default": "manual-review"
+          },
+          "migrationPhase": {
+            "type": "string",
+            "title": "Migrationphase",
+            "default": "monitor"
+          },
+          "complianceTarget": {
+            "type": "string",
+            "title": "Compliancetarget",
+            "default": "NIST-general"
+          },
+          "hndlApplicable": {
+            "type": "boolean",
+            "title": "Hndlapplicable",
+            "default": false
+          },
+          "hndlTier": {
+            "type": "string",
+            "title": "Hndltier",
+            "default": "Unknown"
+          },
+          "hndlScore": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hndlscore"
+          },
+          "hndlExplanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hndlexplanation"
+          },
+          "readinessScore": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readinessscore"
+          },
+          "readinessTier": {
+            "type": "string",
+            "title": "Readinesstier",
+            "default": "Unknown"
+          },
+          "readinessComponents": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Readinesscomponents"
+          },
+          "blockers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Blockers"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions"
+          },
+          "candidates": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Candidates"
+          },
+          "playbook": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Playbook"
+          },
+          "strategyRationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strategyrationale"
+          },
+          "certificateFacts": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificatefacts"
+          },
+          "evidence": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Evidence"
+          },
+          "relatedAssetRefs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Relatedassetrefs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantumVulnerable",
+          "vulnerabilityReason",
+          "businessCriticality",
+          "dataClassification",
+          "exposure",
+          "estimatedShelfLifeYears",
+          "estimatedMigrationEffortYears",
+          "moscaX",
+          "moscaY",
+          "moscaZ",
+          "moscaR",
+          "moscaRiskTier",
+          "recommendedReplacement",
+          "referenceStandard"
+        ],
+        "title": "EcdatEnrichment"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Occurrence": {
+        "properties": {
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          }
+        },
+        "type": "object",
+        "required": [
+          "location"
+        ],
+        "title": "Occurrence"
+      },
+      "ScanCreate": {
+        "properties": {
+          "sourceType": {
+            "type": "string",
+            "enum": [
+              "git",
+              "upload",
+              "image",
+              "path"
+            ],
+            "title": "Sourcetype",
+            "description": "Scan input source type",
+            "default": "path"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target",
+            "description": "Target repository URL, local path, container image reference, or uploaded file"
+          },
+          "complianceTarget": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NIST-general",
+                  "CNSA2.0"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compliancetarget",
+            "default": "NIST-general"
+          },
+          "threatTimelineOverride": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threattimelineoverride",
+            "description": "Optional custom Z (years until CRQC) override"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target"
+        ],
+        "title": "ScanCreate"
+      },
+      "ScanResponse": {
+        "properties": {
+          "scanId": {
+            "type": "string",
+            "title": "Scanid"
+          },
+          "sourceType": {
+            "type": "string",
+            "title": "Sourcetype"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "progress": {
+            "type": "number",
+            "title": "Progress"
+          },
+          "assetCount": {
+            "type": "integer",
+            "title": "Assetcount"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completedat"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scanId",
+          "sourceType",
+          "target",
+          "status",
+          "progress",
+          "assetCount",
+          "createdAt"
+        ],
+        "title": "ScanResponse"
+      },
+      "ThreatModelUpdateRequest": {
+        "properties": {
+          "threatTimelineYears": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threattimelineyears",
+            "description": "Z: Years until CRQC"
+          },
+          "weightQuantum": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weightquantum"
+          },
+          "weightRatio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weightratio"
+          },
+          "weightBusiness": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weightbusiness"
+          },
+          "weightExposure": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weightexposure"
+          },
+          "shelfLifeDefaults": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelflifedefaults"
+          },
+          "migrationEffortDefaults": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Migrationeffortdefaults"
+          }
+        },
+        "type": "object",
+        "title": "ThreatModelUpdateRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
