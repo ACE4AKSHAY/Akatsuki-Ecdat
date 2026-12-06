@@ -1,0 +1,21 @@
+{
+  "sslyze_version": "6.2.0 (synthetic demonstration)",
+  "date_scans_completed": "2026-12-01T09:00:00+00:00",
+  "server_scan_results": [{
+    "server_location": {"hostname": "api.demo.example", "port": 8443},
+    "connectivity_status": "COMPLETED",
+    "scan_status": "COMPLETED",
+    "scan_result": {
+      "tls_1_0_cipher_suites": {"status": "NOT_SCHEDULED", "result": null},
+      "tls_1_2_cipher_suites": {
+        "status": "COMPLETED",
+        "result": {
+          "is_tls_version_supported": true,
+          "accepted_cipher_suites": [{"cipher_suite": {
+            "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "key_size": 256
+          }}]
+        }
+      }
+    }
+  }]
+}

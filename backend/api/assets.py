@@ -357,6 +357,7 @@ def update_asset_context(
         certificate_facts=enrichment.get("certificateFacts"),
         blockers=readiness["blockers"],
         mosca_tier=db_asset.risk_tier,
+        protocol=evidence.get("protocol"),
     )
 
     enrichment.update({

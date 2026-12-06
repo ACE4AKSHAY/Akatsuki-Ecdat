@@ -19,6 +19,7 @@ SourceModule = Literal[
     "M1_source_scanner",
     "M2_dep_binary_scanner",
     "M3_container_config_scanner",
+    "M10_network_report_scanner",
 ]
 
 DetectionTier = Literal[
@@ -31,6 +32,7 @@ DetectionTier = Literal[
     "config-parse",
     "iac-parse",
     "cert-parse",
+    "network-report",
 ]
 
 PrimitiveCategory = Literal[
@@ -74,6 +76,7 @@ class RawFinding(BaseModel):
     protocol: Optional[str] = None
     certificateFacts: Optional[Dict[str, Any]] = None
     referencedPaths: Optional[List[str]] = None
+    networkFacts: Optional[Dict[str, Any]] = None
 
     def to_dict(self) -> dict:
         """Serialise with explicit `null`s for N/A fields (CONTRACT §1 rule)."""

@@ -39,7 +39,7 @@ def validate_input(source_type, target):
         raise ValueError('Scan target does not exist. Enter a local file or directory path.')
     if source_type == 'upload' and not root.is_relative_to(state_dir() / 'uploads'):
         raise ValueError('Submit uploaded files using POST /scans/upload.')
-    if source_type not in ('path', 'upload'):
+    if source_type not in ('path', 'upload', 'network'):
         raise ValueError('Unsupported input type.')
     return str(root)
 
@@ -86,7 +86,7 @@ def prepared_target(source_type, target):
             snapshot.mkdir()
             snapshot_workspace(destination, snapshot)
             yield snapshot
-    elif source_type == 'upload' and zipfile.is_zipfile(target):
+    elif source_type in ('upload', 'network') and zipfile.is_zipfile(target):
         with tempfile.TemporaryDirectory(prefix='zip-', dir=state_dir()) as tmp:
             root = Path(tmp)
             extract_zip(target, root)

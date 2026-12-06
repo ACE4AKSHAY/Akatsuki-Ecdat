@@ -22,7 +22,8 @@
       "enum": [
         "M1_source_scanner",
         "M2_dep_binary_scanner",
-        "M3_container_config_scanner"
+        "M3_container_config_scanner",
+        "M10_network_report_scanner"
       ]
     },
     "scanTargetId": { "type": "string" },
@@ -64,8 +65,15 @@
         "dockerfile",
         "config-parse",
         "iac-parse",
-        "cert-parse"
+        "cert-parse",
+        "network-report"
       ]
-    }
+    },
+    "usageContext": { "type": ["string", "null"] },
+    "artifactType": { "type": ["string", "null"] },
+    "protocol": { "type": ["string", "null"] },
+    "certificateFacts": { "type": ["object", "null"] },
+    "referencedPaths": { "type": ["array", "null"], "items": { "type": "string" } },
+    "networkFacts": { "type": ["object", "null"] }
   }
 }

@@ -14,7 +14,7 @@ class RawFinding(BaseModel):
 
     sourceModule: str = Field(
         ...,
-        description="Must be 'M1_source_scanner', 'M2_dep_binary_scanner', or 'M3_container_config_scanner'",
+        description="M1 source, M2 dependency/binary, M3 infrastructure, or M10 network-report scanner",
     )
     scanTargetId: str = Field(..., description="Unique scan job identifier")
     filePath: str = Field(..., description="Relative or absolute path to scanned file")
@@ -34,6 +34,7 @@ class RawFinding(BaseModel):
     protocol: Optional[str] = Field(None, description="Protocol version observed, e.g. TLS 1.2")
     certificateFacts: Optional[Dict[str, Any]] = Field(None, description="Parsed X.509 facts for certificate findings")
     referencedPaths: Optional[List[str]] = Field(None, description="Paths referenced by a config directive (e.g. ssl_certificate)")
+    networkFacts: Optional[Dict[str, Any]] = Field(None, description="Imported endpoint, sensor, tested coverage, and explicit configuration comparison")
 
 
 # ==============================================================================
@@ -142,7 +143,7 @@ class CycloneDXDocument(BaseModel):
 # API Request / Response Schemas for M7
 # ==============================================================================
 class ScanCreate(BaseModel):
-    sourceType: Literal["git", "upload", "image", "path"] = Field(
+    sourceType: Literal["git", "upload", "image", "path", "network"] = Field(
         default="path",
         description="Scan input source type"
     )

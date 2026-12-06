@@ -62,6 +62,7 @@ export function mapBackendAssetToFrontend(backendItem: any): FrontendAsset {
     strategyRationale: enc.strategyRationale,
     certificateFacts: enc.certificateFacts || undefined,
     evidence: enc.evidence || {},
+    networkFacts: enc.evidence?.network || undefined,
     relatedAssetRefs: enc.relatedAssetRefs || [],
   };
 }
@@ -116,7 +117,7 @@ export async function fetchScans(): Promise<ScanResponse[]> {
 export const fetchScan = (id: string) => request<ScanResponse>(`/scans/${encodeURIComponent(id)}`);
 export const deleteScan = (id: string) => request<{ deletedCount: number }>(`/scans/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export const deleteAllScans = () => request<{ deletedCount: number }>('/scans', { method: 'DELETE' });
-export const startScan = (target: string, sourceType: 'path' | 'git' | 'image' = 'path') => request<ScanResponse>('/scans', {
+export const startScan = (target: string, sourceType: 'path' | 'git' | 'image' | 'network' = 'path') => request<ScanResponse>('/scans', {
   method: 'POST', headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ target: target.trim(), sourceType }),
 });
@@ -131,7 +132,7 @@ export const updateAssetContext = (id: string, patch: ContextUpdate) => request<
 );
 export const fetchRoadmap = (scanId: string) => request<RoadmapResponse>(`/roadmap/${encodeURIComponent(scanId)}`);
 
-export function uploadScan(file: File, sourceType: 'upload' | 'image' = 'upload') {
+export function uploadScan(file: File, sourceType: 'upload' | 'image' | 'network' = 'upload') {
   const data = new FormData(); data.append('file', file); data.append('sourceType', sourceType);
   return request<ScanResponse>('/scans/upload', { method: 'POST', body: data }, 30 * 60 * 1000);
 }

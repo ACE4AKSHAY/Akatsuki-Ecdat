@@ -90,6 +90,7 @@ def build_migration_strategy(
     certificate_facts: Optional[Dict[str, Any]] = None,
     blockers: Optional[List[str]] = None,
     mosca_tier: str = "Low",
+    protocol: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Return ranked candidates, the selected action, and a phased playbook."""
     entry = resolve_entry(name, primitive_category)
@@ -103,8 +104,13 @@ def build_migration_strategy(
     target_maturity = "not-applicable"
     rationale = "Static evidence is insufficient to prescribe a migration path."
 
+    # Imported SSH algorithms need an SSH-specific deployment policy. A TLS
+    # group or certificate playbook is not a safe replacement for SSH KEX.
+    if protocol == "SSH" and usage_context in {"key-establishment", "signing", "transport"}:
+        assumptions.append("Confirm supported SSH key-exchange and host-key algorithms with the server and client owners.")
+        rationale = "SSH capabilities were advertised; choose and validate an SSH-specific migration path with both peers."
     # 1. Certificates are lifecycle assets first and algorithm assets second.
-    if artifact_type == "certificate":
+    elif artifact_type == "certificate":
         candidates = candidates_for_path("certificate", compliance_target)
         selected = _pick(candidates, compliance_target)
         action = "reissue-certificate"

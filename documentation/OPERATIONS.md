@@ -36,12 +36,14 @@ different job backend and is out of scope for this release.
 | `ECDAT_MAX_UPLOAD_MIB` | Upload size limit | `512` |
 | `ECDAT_MAX_WORKSPACE_MIB` | Local, Git snapshot or expanded ZIP limit | `2048` |
 | `ECDAT_MAX_FILES` | Snapshot file count or ZIP entry count | `100000` |
-| `ECDAT_MAX_INVENTORY_MIB` | Container inventory JSON limit | `128` |
+| `ECDAT_MAX_INVENTORY_MIB` | Container inventory or native network JSON limit | `128` |
 | `ECDAT_GIT_TIMEOUT_SECONDS` | Git clone deadline | `600` |
 | `ECDAT_IMAGE_TIMEOUT_SECONDS` | Live image inventory deadline | `600` |
 | `API_PROXY_TARGET` | Dashboard API proxy target | `http://127.0.0.1:8000` |
 
 All of them are read at start-up. Change a value, then restart the backend.
+
+Network JSON imports also enforce 100,000 JSON values, 48 nesting levels, 1,000 explicit configuration bindings and a 1 MiB bound configuration limit. They import reports without connecting to endpoints. Supply report/configuration files together in a network directory or ZIP for reconciliation; see [network discovery](NETWORK_DISCOVERY.md).
 
 ## 3. Health and readiness
 

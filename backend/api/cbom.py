@@ -4,6 +4,7 @@ Exports CycloneDX 1.6 Cryptographic Bill of Materials JSON document.
 GET /cbom/{scanId}/diff compares two scans' asset populations for drift.
 """
 from typing import Any, Dict
+import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
@@ -25,6 +26,7 @@ def _asset_view(asset: Asset) -> Dict[str, Any]:
         "migrationAction": asset.migration_action,
         "usageContext": asset.usage_context,
         "artifactType": asset.artifact_type,
+        "filePath": asset.file_path,
     }
 
 
@@ -32,7 +34,7 @@ def _fingerprint(view: Dict[str, Any]) -> tuple:
     return tuple(view[key] for key in _CHANGE_KEYS)
 
 
-def _collect(db: Session, scan_id: str) -> Dict[str, Dict[str, Any]]:
+def _collect(db: Session, scan_id: str) -> Dict[tuple, Dict[str, Any]]:
     scan = db.query(Scan).filter(Scan.id == scan_id).first()
     if not scan:
         raise HTTPException(status_code=404, detail=f"Scan '{scan_id}' not found")
@@ -42,7 +44,18 @@ def _collect(db: Session, scan_id: str) -> Dict[str, Dict[str, Any]]:
             detail=f"Scan '{scan_id}' is '{scan.status}'. Drift comparison needs a completed scan.",
         )
     rows = db.query(Asset).filter(Asset.scan_id == scan_id).all()
-    return {row.name: _asset_view(row) for row in rows}
+    collected = {}
+    for row in rows:
+        try:
+            network = json.loads(row.asset_json).get("ecdatEnrichment", {}).get("evidence", {}).get("network") or {}
+        except (TypeError, ValueError):
+            network = {}
+        identity = (row.name, row.file_path, network.get("identity", ""))
+        view = _asset_view(row)
+        if network:
+            view["networkEndpoint"] = network.get("endpoint")
+        collected[identity] = view
+    return collected
 
 
 @router.get("/{scan_id}/diff")
@@ -62,7 +75,8 @@ def diff_cbom(
         baseline_view = baseline.get(name)
         if baseline_view and _fingerprint(view) != _fingerprint(baseline_view):
             changed.append({
-                "name": name,
+                "name": view["name"],
+                "filePath": view["filePath"],
                 "before": {key: baseline_view[key] for key in _CHANGE_KEYS},
                 "after": {key: view[key] for key in _CHANGE_KEYS},
             })

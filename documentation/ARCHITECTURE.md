@@ -83,6 +83,8 @@ Groups raw findings into canonical assets keyed by
 key-size variant, merges evidence, and produces the CycloneDX 1.6 aligned
 asset with an `ecdatEnrichment` block holding every derived assessment.
 
+Network findings additionally group by endpoint and stable observation identity. Their provenance is saved as `ecdatEnrichment.evidence.network`; business exposure and data lifetime remain unknown. Network classification requires exact registry aliases so an unfamiliar hybrid identifier cannot inherit a component's classification.
+
 ### M5 — Risk engine (`backend/engine/risk.py`)
 
 Operationalises Mosca's inequality as `r = (X + Y) / Z`, where `X` is the
@@ -156,6 +158,10 @@ bearer token and error handling.
 
 Renders the saved assessment to PDF (reportlab), CSV, XLSX (openpyxl) and
 CycloneDX-aligned JSON.
+
+### M10 — Offline network report scanner (`backend/scanners/network/`)
+
+Imports testssl.sh, SSLyze and server ssh-audit JSON through the same raw-finding boundary. It retains completed positive/negative protocol tests, original suites/proposals and sensor provenance. An optional manifest explicitly binds one endpoint to a bounded Nginx `ssl_protocols` excerpt; partial tests remain unknown. It never launches probes. See the [network discovery technical guide](NETWORK_DISCOVERY.md) for ownership, input contracts and limits.
 
 ## 3. Cross-cutting design decisions
 

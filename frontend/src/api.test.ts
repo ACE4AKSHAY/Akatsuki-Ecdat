@@ -30,6 +30,14 @@ describe('backend integration', () => {
   });
 });
 describe('migration assessment', () => {
+  it('retains network endpoint and configuration evidence for the detail panel', () => {
+    const a = mapBackendAssetToFrontend({ name: 'TLSv1', ecdatEnrichment: { evidence: { network: {
+      endpoint: 'edge.example:443', sensor: 'testssl.sh', observationKind: 'supported',
+      testedProtocols: { TLSv1: true }, configuration: { status: 'drift', unexpectedProtocols: ['TLSv1'] },
+    } } } });
+    expect(a.networkFacts?.endpoint).toBe('edge.example:443');
+    expect(a.networkFacts?.configuration?.unexpectedProtocols).toEqual(['TLSv1']);
+  });
   it('maps assessment, readiness and playbook fields', () => {
     const a = mapBackendAssetToFrontend({
       name: 'RSA-2048', 'bom-ref': 'rsa-1',
@@ -112,5 +120,11 @@ describe('new input and access modes', () => {
     await uploadScan(new File(['{}'],'image.json'), 'image');
     expect(fetch.mock.calls[0][0]).toBe('/api/scans/upload');
     expect(fetch.mock.calls[0][1].body.get('sourceType')).toBe('image');
+  });
+  it('uploads network evidence with its selected input mode', async () => {
+    const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ scanId: 'network' }) });
+    vi.stubGlobal('fetch', fetch);
+    await uploadScan(new File(['{}'], 'sensor.json'), 'network');
+    expect(fetch.mock.calls[0][1].body.get('sourceType')).toBe('network');
   });
 });

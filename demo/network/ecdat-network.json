@@ -1,0 +1,8 @@
+{
+  "format": "ecdat-network-v1",
+  "bindings": [{
+    "report": "testssl.json",
+    "endpoint": "edge.demo.example:443",
+    "config": "nginx.conf"
+  }]
+}

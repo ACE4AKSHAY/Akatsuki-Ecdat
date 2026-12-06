@@ -125,6 +125,9 @@ def run_scanners(source_type: str, target: str, scan_id: str) -> List[RawFinding
         from backend.scanners.infra.container import scan_container_image
         return [RawFinding.model_validate(f.model_dump()) for f in scan_container_image(target, scan_id)]
     with prepared_target(source_type, target) as root:
+        if source_type == "network":
+            from backend.scanners.network.scanner import scan_network_path
+            return [RawFinding.model_validate(f.model_dump()) for f in scan_network_path(root, scan_id)]
         return _scan_local(root, scan_id)
 
 
@@ -134,8 +137,10 @@ def _scan_local(root, scan_id):
     from backend.scanners.source.tier2 import confirm
     from backend.scanners.binary_deps.scanner import scan_path as scan_dependencies
     from backend.scanners.infra.scanner import scan_path as scan_infrastructure
+    from backend.scanners.network.scanner import scan_network_path
     source = scan_repository(root, scan_id) if root.is_dir() else confirm(scan_file(root, scan_target_id=scan_id))
-    raw = [*source, *scan_dependencies(root, scan_id), *scan_infrastructure(root, scan_id)]
+    network = scan_network_path(root, scan_id, strict=False) if root.is_dir() or root.suffix.lower() == ".json" else []
+    raw = [*source, *scan_dependencies(root, scan_id), *scan_infrastructure(root, scan_id), *network]
     categories = {"symmetric-cipher": "symmetric", "asymmetric-cipher": "asymmetric_kem",
                   "signature": "asymmetric_sig", "certificate": "cert"}
     findings = []

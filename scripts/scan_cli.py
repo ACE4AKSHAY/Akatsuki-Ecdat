@@ -26,7 +26,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", required=True, help="Local path to scan (relative to the repository root or absolute)")
     parser.add_argument("--output", type=Path, default=Path("work/ecdat-ci-results"), help="Directory for cbom.json and results.sarif")
-    parser.add_argument("--source-type", default="path", choices=("path", "git"), help="Target type")
+    parser.add_argument("--source-type", default="path", choices=("path", "git", "network"), help="Target type")
     parser.add_argument("--fail-on-critical", action="store_true", help="Exit 1 when the scan finds Critical-tier assets")
     parser.add_argument("--compliance-target", default="NIST-general", choices=("NIST-general", "CNSA2.0"))
     return parser.parse_args()

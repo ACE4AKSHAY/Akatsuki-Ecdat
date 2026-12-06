@@ -102,10 +102,10 @@ def create_scan(
 @router.post("/upload", response_model=ScanResponse, status_code=202)
 async def upload_scan(file: UploadFile = File(...), sourceType: str = Form("upload"), db: Session = Depends(get_db)):
     """Persist a single source file, ZIP workspace, or image SBOM before queueing."""
-    if sourceType not in ("upload", "image"):
-        raise HTTPException(422, "Upload source must be upload or image.")
+    if sourceType not in ("upload", "image", "network"):
+        raise HTTPException(422, "Upload source must be upload, image, or network.")
     limits = get_input_limits()
-    upload_mib = min(limits.upload_mib, limits.inventory_mib) if sourceType == 'image' else limits.upload_mib
+    upload_mib = min(limits.upload_mib, limits.inventory_mib) if sourceType in ('image', 'network') else limits.upload_mib
     name = Path(file.filename or "upload.txt").name
     folder = state_dir() / "uploads" / uuid.uuid4().hex
     folder.mkdir(parents=True)
@@ -116,7 +116,7 @@ async def upload_scan(file: UploadFile = File(...), sourceType: str = Form("uplo
             while chunk := await file.read(1024 * 1024):
                 size += len(chunk)
                 if size > upload_mib * MIB:
-                    setting = 'ECDAT_MAX_UPLOAD_MIB / ECDAT_MAX_INVENTORY_MIB' if sourceType == 'image' else 'ECDAT_MAX_UPLOAD_MIB'
+                    setting = 'ECDAT_MAX_UPLOAD_MIB / ECDAT_MAX_INVENTORY_MIB' if sourceType in ('image', 'network') else 'ECDAT_MAX_UPLOAD_MIB'
                     raise HTTPException(413, f'Upload exceeds the {upload_mib:,} MiB limit. Adjust {setting} on the server if needed.')
                 out.write(chunk)
         if size == 0:

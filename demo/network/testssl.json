@@ -1,0 +1,20 @@
+{
+  "version": "3.3dev (synthetic demonstration)",
+  "startTime": "1796115600",
+  "scanTime": 42,
+  "scanResult": [{
+    "targetHost": "edge.demo.example",
+    "ip": "192.0.2.10",
+    "port": "443",
+    "protocols": [
+      {"id": "TLS1", "severity": "HIGH", "finding": "offered"},
+      {"id": "TLS1_2", "severity": "OK", "finding": "not offered"},
+      {"id": "TLS1_3", "severity": "OK", "finding": "offered"}
+    ],
+    "serverPreferences": [{
+      "id": "cipher_order_TLSv1_3",
+      "severity": "OK",
+      "finding": "TLS_AES_128_GCM_SHA256"
+    }]
+  }]
+}

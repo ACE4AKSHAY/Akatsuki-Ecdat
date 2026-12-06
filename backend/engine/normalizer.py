@@ -154,11 +154,17 @@ def normalize_findings(
         
         # Grouping key: by canonical algorithm and file path
         group_key = f"{can_name}::{f.filePath}"
+        if f.networkFacts:
+            group_key += f"::{f.networkFacts['endpoint']}::{f.networkFacts['identity']}"
         
         occ = Occurrence(location=f.filePath, line=f.lineNumber)
 
         if group_key not in grouped_assets:
             crit, classification, exposure, x, y = infer_context_from_path(f.filePath, can_name)
+
+            if f.networkFacts:
+                # Report paths and hostnames cannot establish business facts.
+                crit, classification, exposure, x = "Medium", "Unknown", "unknown", 5.0
 
             x = (shelf_life_defaults or {}).get(classification, x)
             y = (migration_effort_defaults or {}).get(f.primitiveCategory, (migration_effort_defaults or {}).get(prim_cat, y))
@@ -196,12 +202,16 @@ def normalize_findings(
             usage_context = f.usageContext or context["usageContext"]
             artifact_type = f.artifactType or infer_artifact_type(raw_category, usage_context)
 
-            assessment = classify(can_name, raw_category, f.keySizeBits, f.mode)
+            assessment = classify(can_name, raw_category, f.keySizeBits, f.mode, exact=bool(f.networkFacts))
             quantum_status = assessment["quantumStatus"]
-            if quantum_status == "unknown":
+            if quantum_status == "unknown" and not f.networkFacts:
                 q_score = risk_eval["quantumVulnerabilityScore"]
                 quantum_status = "vulnerable" if q_score >= 1.0 else "weakened" if q_score > 0 else "resistant"
             classical_status = assessment["classicalStatus"]
+            if quantum_status == "unknown" and f.networkFacts:
+                risk_eval["escalationReason"] = (
+                    "Algorithm-specific quantum status is unknown; numeric risk uses conservative scenario defaults."
+                )
             if classical_status == "unknown" and risk_eval["autoEscalated"]:
                 classical_status = "broken"
 
@@ -216,7 +226,7 @@ def normalize_findings(
                 quantum_status=quantum_status,
                 usage_context=usage_context,
                 exposure=exposure,
-                shelf_life_years=x,
+                shelf_life_years=None if f.networkFacts else x,
                 z_years=threat_timeline_z,
             )
             strategy = build_migration_strategy(
@@ -232,7 +242,15 @@ def normalize_findings(
                 certificate_facts=f.certificateFacts,
                 blockers=readiness["blockers"],
                 mosca_tier=risk_eval["moscaRiskTier"],
+                protocol=f.protocol,
             )
+
+            if f.networkFacts:
+                strategy["assumptions"].append(
+                    "Imported sensor evidence does not establish exposure or business data lifetime; Mosca uses scenario defaults."
+                )
+                if f.protocol == "SSH" and strategy["action"] == "manual-review":
+                    rec = {**rec, "recommendedReplacement": "Review required", "referenceStandard": "SSH deployment-specific review"}
 
             bom_ref = f"crypto-asset-{uuid.uuid4().hex[:6]}"
 
@@ -258,7 +276,7 @@ def normalize_findings(
                 migrationComplexity=rec.get("complexity"),
                 relativeSizeDelta=rec.get("relativeSizeDelta"),
                 usageContext=usage_context,
-                contextConfidence=context["contextConfidence"],
+                contextConfidence=0.95 if f.networkFacts else context["contextConfidence"],
                 artifactType=artifact_type,
                 classicalStatus=classical_status,
                 quantumStatus=quantum_status,
@@ -286,6 +304,7 @@ def normalize_findings(
                     "protocol": f.protocol,
                     "sourceModule": f.sourceModule,
                     "referencedPaths": f.referencedPaths,
+                    **({"network": f.networkFacts} if f.networkFacts else {}),
                 },
             )
 

@@ -8,6 +8,22 @@ All notable changes to ECDAT are recorded here. The format follows
 
 Nothing pending.
 
+## [1.4.0] - 2026-12-06
+
+### Added
+
+- Offline M10 adapters for native testssl.sh, SSLyze and server ssh-audit JSON through the API, dashboard and headless CLI. Existing path/ZIP/Git discovery also recognizes reports.
+- Endpoint, sensor/version, observation time, completed protocol tests and original suite/proposal evidence in saved assets, CBOM properties and the detail panel. SSLyze certificate chains yield X.509 facts without persisting raw PEM in asset evidence.
+- Explicit report/endpoint/configuration bindings for bounded Nginx `ssl_protocols` comparison, distinguishing positive drift, explicit rejection and untested configuration.
+- Synthetic three-endpoint demo and a module-wise technical guide with ownership for three developers.
+- Network endpoint, sensor, observation kind and timestamp columns in CSV/XLSX exports. CI now runs for pushes to `akshay`.
+
+### Fixed
+
+- CBOM comparison retains identical algorithms from different report endpoints and file locations.
+- Imported SSH key-establishment/signing findings use SSH-specific manual review rather than a TLS migration playbook. Unrecognized network algorithms keep unknown policy status through exact registry matching.
+- Native report validation rejects unsafe binding paths, conflicting protocol results, malformed fields and bounded-input violations. Missing or failed checks cannot become protocol rejection evidence.
+
 ## [1.3.0] - 2026-11-19
 
 The interoperability release, driven by the competitive-landscape research:
@@ -194,6 +210,7 @@ recommendations, the React dashboard, PDF/CSV/XLSX/JSON export, the Windows
 launcher and the LAN sharing mode.
 
 [Unreleased]: https://github.com/ACE4AKSHAY/Akatsuki-Ecdat/compare/v1.3.0...HEAD
+[1.4.0]: https://github.com/ACE4AKSHAY/Akatsuki-Ecdat/compare/1ca08c8...akshay
 [1.3.0]: https://github.com/ACE4AKSHAY/Akatsuki-Ecdat/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ACE4AKSHAY/Akatsuki-Ecdat/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/ACE4AKSHAY/Akatsuki-Ecdat/compare/v1.0.0...v1.1.0

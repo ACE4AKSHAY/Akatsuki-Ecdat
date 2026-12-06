@@ -91,7 +91,7 @@ def _matches_category(entry: Dict[str, Any], category: Optional[str]) -> bool:
     return use_case is None or use_case in entry.get("useCases", [])
 
 
-def resolve_entry(name: str, category: Optional[str] = None) -> Optional[Dict[str, Any]]:
+def resolve_entry(name: str, category: Optional[str] = None, *, exact: bool = False) -> Optional[Dict[str, Any]]:
     """Resolve an algorithm or artefact name to a registry entry.
 
     Tries an exact alias first, then a longest-substring match, while
@@ -101,12 +101,14 @@ def resolve_entry(name: str, category: Optional[str] = None) -> Optional[Dict[st
     if not clean:
         return None
 
-    exact = [entry for alias, entry in _alias_index() if alias == clean]
-    for entry in exact:
+    exact_matches = [entry for alias, entry in _alias_index() if alias == clean]
+    for entry in exact_matches:
         if _matches_category(entry, category):
             return entry
+    if exact_matches:
+        return exact_matches[0]
     if exact:
-        return exact[0]
+        return None
 
     for alias, entry in _alias_index():
         if alias in clean and _matches_category(entry, category):
@@ -119,9 +121,11 @@ def classify(
     category: Optional[str] = None,
     key_size: Optional[int] = None,
     mode: Optional[str] = None,
+    *,
+    exact: bool = False,
 ) -> Dict[str, Any]:
     """Classify a detected artefact on the four independent policy axes."""
-    entry = resolve_entry(name, category)
+    entry = resolve_entry(name, category, exact=exact)
 
     # Key size can change the entry for a family with parameter-dependent status.
     if entry and entry["family"] == "symmetric" and "AES" in name.upper() and key_size:

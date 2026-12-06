@@ -18,7 +18,7 @@ export const App: React.FC = () => {
   const [z, setZ] = useState(8);
   const [rawAssets, setAssets] = useState<FrontendAsset[]>([]);
   const [selectedId, setSelectedId] = useState('');
-  const [source, setSource] = useState<'path' | 'git' | 'upload' | 'image'>('path');
+  const [source, setSource] = useState<'path' | 'git' | 'upload' | 'image' | 'network'>('path');
   const [file, setFile] = useState<File | null>(null);
   const [tokenInput, setTokenInput] = useState('');
   const [target, setTarget] = useState('seed_corpus');
@@ -76,7 +76,7 @@ export const App: React.FC = () => {
     event.preventDefault();
     const token = ++generation.current;
     setBusy(true); setError('');
-    try { await loadScan(await (file && (source === 'upload' || source === 'image') ? uploadScan(file, source === 'image' ? 'image' : 'upload') : startScan(target, source === 'upload' ? 'path' : source)), token); }
+    try { await loadScan(await (file && (source === 'upload' || source === 'image' || source === 'network') ? uploadScan(file, source) : startScan(target, source === 'upload' ? 'path' : source)), token); }
     catch (e) { setError((e as Error).message); }
     finally { if (token === generation.current) setBusy(false); }
   }
@@ -110,8 +110,9 @@ export const App: React.FC = () => {
   return <AppShell currentScreen={screen} onScreenChange={setScreen} criticalCount={assets.filter(a => a.tier === 'critical').length} scanTargetName={active?.target}>
     <form className="scan-panel" onSubmit={trigger}>
       <div className="flex items-center gap-3"><FolderOpen size={22} className="text-qubit" /><div><h2>Start a discovery scan</h2><p>Scan code, configurations and artifacts to discover cryptographic assets.</p></div></div>
-      <div className="flex gap-3 flex-wrap mt-4 items-center"><label>Input type <select aria-label="Input type" value={source} disabled={busy} onChange={e => { setSource(e.target.value as typeof source); setFile(null); }} className="border border-border rounded-md p-2 ml-2 bg-surface"><option value="path">Local path</option><option value="git">Git repository</option><option value="upload">File or ZIP upload</option><option value="image">Container image or SBOM</option></select></label>
-      {(source === 'upload' || source === 'image') && <input key={source} aria-label="Upload scan input" type="file" accept={source === 'image' ? '.json' : undefined} disabled={busy} onChange={e => setFile(e.target.files?.[0] || null)} className="max-w-full" />}</div>
+      <div className="flex gap-3 flex-wrap mt-4 items-center"><label>Input type <select aria-label="Input type" value={source} disabled={busy} onChange={e => { setSource(e.target.value as typeof source); setFile(null); }} className="border border-border rounded-md p-2 ml-2 bg-surface"><option value="path">Local path</option><option value="git">Git repository</option><option value="upload">File or ZIP upload</option><option value="image">Container image or SBOM</option><option value="network">Network report</option></select></label>
+      {(source === 'upload' || source === 'image' || source === 'network') && <input key={source} aria-label="Upload scan input" type="file" accept={source === 'image' ? '.json' : source === 'network' ? '.json,.zip' : undefined} disabled={busy} onChange={e => setFile(e.target.files?.[0] || null)} className="max-w-full" />}</div>
+      {source === 'network' ? <p className="text-sm text-ink-soft mt-3">Import testssl.sh, SSLyze, or ssh-audit JSON, or enter a local report directory. A ZIP with an ecdat-network.json binding can compare TLS settings with the report.</p> : null}
       <div className="scan-controls"><Input aria-label="Scan target" value={target} onChange={e => setTarget(e.target.value)} placeholder="Local file or directory path" disabled={busy || source === 'upload'} /><Button type="submit" disabled={busy || (source === 'upload' ? !file : !file && !target.trim())}>{busy ? <LoaderCircle size={17} className="animate-spin" /> : <ArrowRight size={17} />}{busy ? 'Scanning / loading…' : 'Start scan'}</Button></div>
     </form>
     <details className="mt-3 text-sm text-ink-soft"><summary className="cursor-pointer">Workspace access token</summary><div className="flex gap-2 mt-2"><input aria-label="Workspace access token" type="password" autoComplete="off" value={tokenInput} onChange={e => setTokenInput(e.target.value)} placeholder="Only needed when token protection is enabled" className="min-w-0 flex-1 border border-border rounded-md p-2" /><Button type="button" disabled={busy} onClick={() => { setAccessToken(tokenInput); void refresh(); }}>Connect</Button></div><p className="text-xs mt-1">Held in memory for this tab; re-enter after a reload.</p></details>

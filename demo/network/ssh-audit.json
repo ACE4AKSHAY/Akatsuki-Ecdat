@@ -1,0 +1,11 @@
+{
+  "target": "ssh.demo.example:22",
+  "banner": {"protocol": "2.0", "software": "synthetic demonstration"},
+  "kex": [
+    {"algorithm": "curve25519-sha256"},
+    {"algorithm": "mlkem768x25519-sha256"}
+  ],
+  "key": [{"algorithm": "ssh-ed25519"}],
+  "enc": [{"algorithm": "aes256-gcm@openssh.com"}],
+  "mac": [{"algorithm": "hmac-sha2-256"}]
+}

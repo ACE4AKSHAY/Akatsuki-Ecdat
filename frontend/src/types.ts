@@ -44,6 +44,7 @@ export interface CertificateFacts {
 }
 
 export interface FrontendAsset {
+  networkFacts?: NetworkFacts;
   id?: string;
   name: string;
   type: string;
@@ -84,6 +85,25 @@ export interface FrontendAsset {
   certificateFacts?: CertificateFacts;
   evidence?: Record<string, unknown>;
   relatedAssetRefs?: string[];
+}
+
+export interface NetworkFacts {
+  sensor: string;
+  endpoint: string;
+  report?: string;
+  sensorVersion?: string | null;
+  observedAt?: string | null;
+  observationKind?: string;
+  cipherSuite?: string;
+  algorithm?: string;
+  testedProtocols?: Record<string, boolean>;
+  configuration?: {
+    source?: string;
+    status: string;
+    unexpectedProtocols?: string[];
+    configuredButRejectedProtocols?: string[];
+    untestedProtocols?: string[];
+  } | null;
 }
 
 export interface AssetDetailResponse {

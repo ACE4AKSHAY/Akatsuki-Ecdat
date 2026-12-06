@@ -4,6 +4,7 @@ import { RiskChip } from '../components/RiskChip';
 import { AssessmentBadges } from '../components/AssessmentBadges';
 import { MigrationPlan } from '../components/MigrationPlan';
 import { ReadinessBreakdown } from '../components/ReadinessBreakdown';
+import { NetworkEvidence } from '../components/NetworkEvidence';
 import { formatYears } from '../format';
 import { fetchAssetDetail, updateAssetContext, mapBackendAssetToFrontend } from '../api';
 
@@ -113,6 +114,7 @@ export const AssetDetailPage: React.FC<AssetDetailPageProps> = ({
         <RiskChip tier={tier} />
       </div>
       <AssessmentBadges asset={shown} />
+      <NetworkEvidence facts={shown.networkFacts} />
 
       {/* Ratio Callout */}
       <div

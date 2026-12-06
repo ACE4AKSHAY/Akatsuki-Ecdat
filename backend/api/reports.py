@@ -46,6 +46,8 @@ def export_scan_report(
         enrichment = payload.get("ecdatEnrichment", {})
         crypto = payload.get("cryptoProperties", {})
         algorithm = crypto.get("algorithmProperties", {})
+        network = enrichment.get("evidence", {}).get("network") or {}
+        configuration = network.get("configuration") or {}
         assets_data.append({
             "id": a.id,
             "bom_ref": a.bom_ref,
@@ -78,6 +80,10 @@ def export_scan_report(
             "migration_phase": a.migration_phase or enrichment.get("migrationPhase", ""),
             "readiness_tier": a.readiness_tier or enrichment.get("readinessTier", ""),
             "hndl_tier": a.hndl_tier or enrichment.get("hndlTier", ""),
+            "network_endpoint": network.get("endpoint", ""),
+            "network_sensor": network.get("sensor", ""),
+            "network_observation": network.get("observationKind", ""),
+            "configuration_status": configuration.get("status", ""),
         })
 
     content_bytes, media_type, filename = generate_report(

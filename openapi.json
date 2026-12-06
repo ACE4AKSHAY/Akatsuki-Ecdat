@@ -3,7 +3,7 @@
   "info": {
     "title": "ECDAT Backend API (Module M7)",
     "description": "Enterprise Cryptographic Discovery & Analysis Tool (ECDAT) Backend API.\nCoordinates discovery scanning, Mosca quantum risk assessment, PQC recommendations, and CycloneDX 1.6 Cryptography Bill of Materials (CBOM) export.",
-    "version": "1.3.0"
+    "version": "1.4.0"
   },
   "paths": {
     "/scans": {
@@ -361,10 +361,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Filter by inferred use (signing, transport, password-storage…)",
+              "description": "Filter by inferred use (signing, transport, password-storage\u2026)",
               "title": "Usagecontext"
             },
-            "description": "Filter by inferred use (signing, transport, password-storage…)"
+            "description": "Filter by inferred use (signing, transport, password-storage\u2026)"
           },
           {
             "name": "artifactType",
@@ -379,10 +379,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Filter by artifact type (algorithm, certificate, protocol…)",
+              "description": "Filter by artifact type (algorithm, certificate, protocol\u2026)",
               "title": "Artifacttype"
             },
-            "description": "Filter by artifact type (algorithm, certificate, protocol…)"
+            "description": "Filter by artifact type (algorithm, certificate, protocol\u2026)"
           },
           {
             "name": "migrationAction",
@@ -397,10 +397,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Filter by selected action (replace, hybridize, retain…)",
+              "description": "Filter by selected action (replace, hybridize, retain\u2026)",
               "title": "Migrationaction"
             },
-            "description": "Filter by selected action (replace, hybridize, retain…)"
+            "description": "Filter by selected action (replace, hybridize, retain\u2026)"
           },
           {
             "name": "readinessTier",
@@ -1019,7 +1019,7 @@
           "System"
         ],
         "summary": "Health Check",
-        "description": "Liveness probe — the process is up and serving requests.",
+        "description": "Liveness probe \u2014 the process is up and serving requests.",
         "operationId": "health_check_health_get",
         "responses": {
           "200": {
@@ -1039,7 +1039,7 @@
           "System"
         ],
         "summary": "Readiness Check",
-        "description": "Readiness probe — dependencies the API needs are reachable and loaded.",
+        "description": "Readiness probe \u2014 dependencies the API needs are reachable and loaded.",
         "operationId": "readiness_check_health_ready_get",
         "responses": {
           "200": {
@@ -1806,7 +1806,8 @@
               "git",
               "upload",
               "image",
-              "path"
+              "path",
+              "network"
             ],
             "title": "Sourcetype",
             "description": "Scan input source type",

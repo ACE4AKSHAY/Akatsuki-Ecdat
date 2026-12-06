@@ -38,6 +38,10 @@ COLUMNS = [
     ("migration_phase", "Migration Phase"),
     ("readiness_tier", "Readiness"),
     ("hndl_tier", "HNDL Tier"),
+    ("network_endpoint", "Network Endpoint"),
+    ("network_sensor", "Network Sensor"),
+    ("network_observation", "Network Observation"),
+    ("configuration_status", "Configuration Comparison"),
 ]
 
 
@@ -80,6 +84,10 @@ def export_csv(scan_id: str, assets_data: List[Dict[str, Any]]) -> Tuple[bytes, 
             a.get("migration_phase", ""),
             a.get("readiness_tier", ""),
             a.get("hndl_tier", ""),
+            a.get("network_endpoint", ""),
+            a.get("network_sensor", ""),
+            a.get("network_observation", ""),
+            a.get("configuration_status", ""),
         ])
 
     content = output.getvalue().encode("utf-8")
@@ -165,6 +173,10 @@ def export_xlsx(scan_id: str, assets_data: List[Dict[str, Any]]) -> Tuple[bytes,
             a.get("migration_phase", ""),
             a.get("readiness_tier", ""),
             a.get("hndl_tier", ""),
+            a.get("network_endpoint", ""),
+            a.get("network_sensor", ""),
+            a.get("network_observation", ""),
+            a.get("configuration_status", ""),
         ]
 
         for col_idx, val in enumerate(row_values, 1):
