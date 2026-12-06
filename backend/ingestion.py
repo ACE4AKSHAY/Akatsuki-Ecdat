@@ -1,6 +1,6 @@
 """Bounded static ingestion for local workspaces, HTTPS Git repositories and ZIPs."""
 from contextlib import contextmanager
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import os
 import re
 import shutil
@@ -56,11 +56,15 @@ def extract_zip(archive, destination):
             name = PurePosixPath(member.filename)
             mode = member.external_attr >> 16
             if (name.is_absolute() or '..' in name.parts or '\\' in member.filename
+                    or any(PureWindowsPath(part).drive or re.search(r'[<>:"|?*\x00-\x1f]', part)
+                           or part.endswith((' ', '.')) or PureWindowsPath(part).is_reserved() for part in name.parts)
                     or stat.S_ISLNK(mode) or member.flag_bits & 1):
                 raise ValueError('ZIP must contain ordinary unencrypted files with relative paths.')
+            out = destination.joinpath(*name.parts)
+            if not out.resolve().is_relative_to(destination.resolve()):
+                raise ValueError('ZIP paths must stay inside the extraction workspace.')
             if member.is_dir():
                 continue
-            out = destination.joinpath(*name.parts)
             out.parent.mkdir(parents=True, exist_ok=True)
             with bundle.open(member) as src, out.open('wb') as dst:
                 shutil.copyfileobj(src, dst)

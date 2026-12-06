@@ -84,6 +84,9 @@ def export_scan_report(
             "network_sensor": network.get("sensor", ""),
             "network_observation": network.get("observationKind", ""),
             "configuration_status": configuration.get("status", ""),
+            "observed_at": network.get("observedAt", ""),
+            "resolved_address": network.get("resolvedAddress", ""),
+            "network_sni": network.get("sni", ""),
         })
 
     content_bytes, media_type, filename = generate_report(

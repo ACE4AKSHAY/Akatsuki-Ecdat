@@ -32,6 +32,8 @@ def _protocol_score(usage_context: str, protocol: Optional[str]) -> int:
     if usage_context != "transport" and not protocol:
         return 1
     protocol_upper = (protocol or "").upper()
+    if protocol_upper == "SSH":
+        return 1  # Reported capabilities do not prove both peers' migration support.
     if "1.3" in protocol_upper:
         return 2
     if "1.2" in protocol_upper:
@@ -103,7 +105,9 @@ def assess_readiness(
         blockers.append("Cryptographic provider is unknown; confirm library and version before planning.")
     elif pqc_support is not True:
         blockers.append("Library version and PQC support must be verified.")
-    if usage_context == "transport" and protocol_support < 2:
+    if (protocol or "").upper() == "SSH":
+        blockers.append("SSH server and client algorithm compatibility must be confirmed before migration.")
+    elif usage_context == "transport" and protocol_support < 2:
         blockers.append("Protocol upgrade to TLS 1.3 or a supported PQ/T hybrid group is required.")
     if artifact_type == "certificate":
         blockers.append("Certificate authority and client compatibility must be confirmed before reissue.")

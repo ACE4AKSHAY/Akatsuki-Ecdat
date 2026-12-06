@@ -8,6 +8,8 @@ export const NetworkEvidence: React.FC<{ facts?: NetworkFacts }> = ({ facts }) =
     <h3 className="text-sm font-semibold">Network observation</h3>
     <dl className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm mt-3">
       <div><dt className="text-ink-faint">Endpoint</dt><dd className="font-mono break-all">{facts.endpoint}</dd></div>
+      {facts.resolvedAddress ? <div><dt className="text-ink-faint">Resolved address</dt><dd className="font-mono break-all">{facts.resolvedAddress}</dd></div> : null}
+      {facts.sni ? <div><dt className="text-ink-faint">TLS server name (SNI)</dt><dd className="font-mono break-all">{facts.sni}</dd></div> : null}
       <div><dt className="text-ink-faint">Sensor</dt><dd>{facts.sensor}{facts.sensorVersion ? ` ${facts.sensorVersion}` : ''}</dd></div>
       <div><dt className="text-ink-faint">Observation</dt><dd>{facts.observationKind || 'Imported evidence'}</dd></div>
       <div><dt className="text-ink-faint">Source report</dt><dd className="break-all">{facts.report || 'Unavailable'}</dd></div>

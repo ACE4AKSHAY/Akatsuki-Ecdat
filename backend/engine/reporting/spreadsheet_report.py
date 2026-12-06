@@ -42,6 +42,9 @@ COLUMNS = [
     ("network_sensor", "Network Sensor"),
     ("network_observation", "Network Observation"),
     ("configuration_status", "Configuration Comparison"),
+    ("observed_at", "Observed At"),
+    ("resolved_address", "Resolved Address"),
+    ("network_sni", "TLS SNI"),
 ]
 
 
@@ -88,6 +91,9 @@ def export_csv(scan_id: str, assets_data: List[Dict[str, Any]]) -> Tuple[bytes, 
             a.get("network_sensor", ""),
             a.get("network_observation", ""),
             a.get("configuration_status", ""),
+            a.get("observed_at", ""),
+            a.get("resolved_address", ""),
+            a.get("network_sni", ""),
         ])
 
     content = output.getvalue().encode("utf-8")
@@ -177,6 +183,9 @@ def export_xlsx(scan_id: str, assets_data: List[Dict[str, Any]]) -> Tuple[bytes,
             a.get("network_sensor", ""),
             a.get("network_observation", ""),
             a.get("configuration_status", ""),
+            a.get("observed_at", ""),
+            a.get("resolved_address", ""),
+            a.get("network_sni", ""),
         ]
 
         for col_idx, val in enumerate(row_values, 1):

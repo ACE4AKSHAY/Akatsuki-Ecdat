@@ -88,6 +88,8 @@ export interface FrontendAsset {
 }
 
 export interface NetworkFacts {
+  resolvedAddress?: string | null;
+  sni?: string | null;
   sensor: string;
   endpoint: string;
   report?: string;

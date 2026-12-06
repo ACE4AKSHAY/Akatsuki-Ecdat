@@ -31,7 +31,7 @@ def _asset_view(asset: Asset) -> Dict[str, Any]:
 
 
 def _fingerprint(view: Dict[str, Any]) -> tuple:
-    return tuple(view[key] for key in _CHANGE_KEYS)
+    return tuple(view[key] for key in _CHANGE_KEYS) + (json.dumps(view.get("networkEvidence"), sort_keys=True),)
 
 
 def _collect(db: Session, scan_id: str) -> Dict[tuple, Dict[str, Any]]:
@@ -54,6 +54,10 @@ def _collect(db: Session, scan_id: str) -> Dict[tuple, Dict[str, Any]]:
         view = _asset_view(row)
         if network:
             view["networkEndpoint"] = network.get("endpoint")
+            view["resolvedAddress"] = network.get("resolvedAddress")
+            view["sni"] = network.get("sni")
+            view["observationIdentity"] = network.get("identity")
+            view["networkEvidence"] = {"testedProtocols": network.get("testedProtocols"), "configuration": network.get("configuration")}
         collected[identity] = view
     return collected
 
@@ -74,11 +78,13 @@ def diff_cbom(
     for name, view in current.items():
         baseline_view = baseline.get(name)
         if baseline_view and _fingerprint(view) != _fingerprint(baseline_view):
+            changed_keys = _CHANGE_KEYS + (("networkEvidence",) if "networkEvidence" in view else ())
             changed.append({
                 "name": view["name"],
                 "filePath": view["filePath"],
-                "before": {key: baseline_view[key] for key in _CHANGE_KEYS},
-                "after": {key: view[key] for key in _CHANGE_KEYS},
+                **({key: view[key] for key in ("networkEndpoint", "resolvedAddress", "sni", "observationIdentity")} if "networkEvidence" in view else {}),
+                "before": {key: baseline_view.get(key) for key in changed_keys},
+                "after": {key: view.get(key) for key in changed_keys},
             })
 
     return {

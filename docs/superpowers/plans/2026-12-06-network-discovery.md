@@ -69,7 +69,7 @@ Files: `frontend/src/{App.tsx,api.ts,api.test.ts,types.ts,pages/AssetDetailPage.
 - [x] Add a network JSON input and a detail panel for endpoint/sensor/support evidence and configuration drift.
 - [x] Include a self-contained demo report/configuration manifest, upstream-format references, and clear freshness/coverage limitations.
 - [x] Run the full backend suite, frontend suite, production build, registry gate, real demo CLI scan, and official CBOM validation.
-- [ ] Review the final diff, verify `akshay` and clean commit boundaries, then report exact results.
+- [x] Review the final diff, verify `akshay` and clean commit boundaries, then report exact results.
 
 ## Execution record
 
@@ -82,4 +82,19 @@ Files: `frontend/src/{App.tsx,api.ts,api.test.ts,types.ts,pages/AssetDetailPage.
 - Task 3: complete — client and evidence tests observed RED then GREEN; frontend suite 31 passed; TypeScript and Vite production build passed.
 - Integrated verification: `python -m pytest -q` — 246 passed, one skipped, four existing dependency deprecation warnings in 73.60 seconds. `validate_registry.py` passed for 41 entries. Network demo CLI emitted 11 assets; `validate_cbom.py work/network-demo/cbom.json` passed the official CycloneDX 1.6 schema.
 - Ruling: ship the three coupled tasks as one atomic feature commit, including the version and generated OpenAPI, to keep the contract gate valid — selective reversion is less granular if this grouping is wrong.
-- Final review: pending one fresh read-only reviewer; no merge to main is authorized.
+- Final review: one fresh read-only reviewer evaluated `1ac6901..6b1c2e5`; all critical/important findings entered one TDD fix pass. No re-review was dispatched. No merge to main is authorized.
+- Final: fixed Windows ZIP segments and containment — `test_zip_rejects_windows_special_segments_before_writes` RED→GREEN, suite 268 passed / one skipped.
+- Final: fixed backend address/SNI identity — `test_same_host_different_resolved_addresses_remain_distinct`, `test_flat_testssl_checks_do_not_conflict_across_backend_addresses`, `test_sslyze_sni_is_part_of_the_observation_identity` RED→GREEN.
+- Final: fixed native SSH batches/IPv6 — `test_native_ssh_batch_and_unbracketed_ipv6_target` RED→GREEN.
+- Final: fixed certificate export parity — `test_certificate_exports_consistently_for_both_import_routes` failed for network and passed for path before the fix; both GREEN afterward.
+- Final: fixed positive cipher records, weak suites and protocol identity — `test_testssl_native_cipher_lists_keep_weak_suites_and_protocols` RED→GREEN.
+- Final: fixed failed STARTTLS negative evidence — `test_starttls_diagnostic_invalidates_the_paired_negative_result` RED→GREEN.
+- Final: fixed SSH context/readiness/protocol immutability and retained scenario assumptions — `test_ssh_context_save_keeps_sensor_protocol_and_network_assumptions` RED→GREEN.
+- Final: fixed quoted Nginx pseudo-directives — `test_nginx_quoted_text_cannot_supply_protocol_policy` RED→GREEN; the real-directive quote/comment/escape control also passed.
+- Final: fixed batch limits, named manifest validation and pre-decode JSON allocation bounds — the three corresponding `test_network_review.py` regressions RED→GREEN.
+- Final: fixed changed configuration coverage and diff identifiers — `test_cbom_diff_identifies_changed_network_configuration` RED→GREEN.
+- Final: observation-time export omission regraded Important because timestamp provenance is an explicit feature contract; CSV/XLSX timestamp regressions RED→GREEN. No deferred minor findings remain.
+- Final: backend full suite 268 passed, one skipped, four dependency warnings in 96.66 seconds; frontend 31 passed; production build, registry gate, real network CLI and official CBOM validation passed. Browser preview timed out and is not claimed as verified.
+- Final: Ruling: active probing and transition-deadline policies remain outside this increment — the restored roadmap sequences them separately; live-service and deadline-compliance conclusions cannot be drawn from this release.
+- Final: Ruling: effective Nginx deployment resolution remains outside this increment — only an explicitly bound literal excerpt is compared; deployment-wide consistency remains unproven.
+- Branch finishing follows the user's existing choice: preserve `akshay` and the checkout for later integration; no main merge, PR or branch deletion.

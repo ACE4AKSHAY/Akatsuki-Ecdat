@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
+import ipaddress
+import json
 import re
 from typing import Any
 from urllib.parse import urlsplit
@@ -41,6 +43,8 @@ class Endpoint:
     algorithms: list[dict[str, Any]] = field(default_factory=list)
     certificates: list[dict[str, Any]] = field(default_factory=list)
     configuration: dict[str, Any] | None = None
+    resolved_address: str | None = None
+    sni: str | None = None
 
 
 def endpoint_name(host: Any, port: Any) -> str:
@@ -67,14 +71,22 @@ def target_endpoint(target: Any) -> str:
         raise ValueError("Network report endpoint must be a hostname:port or [IPv6]:port.") from exc
 
 
-def recognized_report(data: object) -> bool:
-    if isinstance(data, dict):
-        return any(key in data for key in ("scanResult", "server_scan_results")) or (
-            "target" in data and "banner" in data and any(key in data for key in ("kex", "key", "enc", "mac"))
-        )
+def _ssh_shape(data: object) -> bool:
+    return isinstance(data, dict) and "target" in data and (
+        "error" in data or "banner" in data and any(key in data for key in ("kex", "key", "enc", "mac"))
+    )
+
+
+def _flat_testssl(data: object) -> bool:
     return isinstance(data, list) and bool(data) and all(
         isinstance(row, dict) and {"id", "ip", "port", "finding"} <= row.keys() for row in data
     )
+
+
+def recognized_report(data: object) -> bool:
+    if isinstance(data, dict):
+        return any(key in data for key in ("scanResult", "server_scan_results")) or _ssh_shape(data)
+    return _flat_testssl(data) or isinstance(data, list) and bool(data) and all(_ssh_shape(row) for row in data)
 
 
 def _bounded(data: object) -> None:
@@ -135,15 +147,61 @@ def _testssl_time(value: Any) -> str | None:
         raise ValueError("Invalid testssl startTime metadata.") from exc
 
 
+def _address(value: Any) -> str | None:
+    if value is None or value == "":
+        return None
+    try:
+        if not isinstance(value, str):
+            raise ValueError
+        return str(ipaddress.ip_address(value))
+    except ValueError as exc:
+        raise ValueError("Invalid resolved address in network report.") from exc
+
+
+def _reported_sni(value: Any) -> str | None:
+    if value is None or value == "":
+        return None
+    endpoint_name(value, 443)  # Validate as an inert hostname/IP, not a URL.
+    return value.strip("[]").lower().rstrip(".")
+
+
 def _cipher(name: str, protocol: str) -> dict:
     name = _algorithm_name(name)
     upper = name.upper()
     aes = re.search(r"AES[-_]?(128|192|256)", upper)
     mode = next((m for m in ("GCM", "CCM", "CBC", "CTR", "ECB") if m in upper), None)
-    primitive = f"AES-{aes.group(1)}" if aes else "ChaCha20-Poly1305" if "CHACHA20" in upper and "POLY1305" in upper else name
-    return {"name": name, "primitive": primitive, "category": "symmetric-cipher" if aes or "CHACHA20" in upper else "cipher",
+    triple_des = "DES-CBC3" in upper or "3DES" in upper
+    des = bool(re.search(r"(?:^|-)DES(?:-|$)", upper))
+    primitive = (f"AES-{aes.group(1)}" if aes else "ChaCha20-Poly1305" if "CHACHA20" in upper and "POLY1305" in upper
+                 else "3DES" if triple_des else "DES" if des else "RC4" if "RC4" in upper else name)
+    return {"name": name, "primitive": primitive, "category": "symmetric-cipher" if aes or "CHACHA20" in upper or triple_des or des or "RC4" in upper else "cipher",
             "role": "encryption", "protocol": protocol, "mode": mode,
-            "bits": int(aes.group(1)) if aes else None}
+            "bits": int(aes.group(1)) if aes else 168 if triple_des else 56 if des else None}
+
+
+def _cipher_protocol(text: str) -> str | None:
+    match = re.search(r"(?:TLS|SSL)v?\d(?:[._]\d)?", text, re.I)
+    return _protocol(match.group()) if match else None
+
+
+def _is_suite(token: str) -> bool:
+    return bool(re.fullmatch(r"(?:TLS|SSL)_[A-Z0-9_]+", token) or
+                re.search(r"(?:^|-)(?:AES(?:128|192|256)|DES|RC[24]|CHACHA20|CAMELLIA(?:128|256)|ARIA(?:128|256)|IDEA|SEED|NULL)(?:-|$)", token))
+
+
+def _testssl_ciphers(row: dict) -> list[dict]:
+    identifier, text = str(row.get("id", "")), row.get("finding", "")
+    if not isinstance(text, str) or re.search(r"not\s+(?:offered|supported|tested)|unable|could not|couldn't|failed|no matching", text, re.I):
+        return []
+    is_list = bool(re.fullmatch(r"(?:supportedciphers|cipherorder|cipher_order)_(?:TLS|SSL)v?\d(?:[._]\d)?", identifier, re.I))
+    is_table_row = bool(re.fullmatch(r"cipher(?:[-_](?:tls|ssl)v?\d(?:[._]\d)?)?_[x0-9a-f]+", identifier, re.I))
+    if not is_list and not is_table_row:
+        return []
+    tokens = text.split()
+    if is_list and (not tokens or not all(_is_suite(token) and re.fullmatch(r"[A-Z0-9_-]{1,256}", token) for token in tokens)):
+        return []
+    protocol = _cipher_protocol(identifier) or _cipher_protocol(text) or "TLS"
+    return [_cipher(token, protocol) for token in tokens if _is_suite(token)]
 
 
 def _testssl(data: dict | list) -> list[Endpoint]:
@@ -151,9 +209,14 @@ def _testssl(data: dict | list) -> list[Endpoint]:
     if isinstance(data, list):
         grouped: dict[str, tuple[Endpoint, list]] = {}
         for row in data:
-            host = str(row["ip"]).split("/", 1)[0]
-            key = endpoint_name(host, row["port"])
-            grouped.setdefault(key, (Endpoint("testssl.sh", key), []))[1].append(row)
+            if not isinstance(row["ip"], str):
+                raise ValueError("Invalid testssl endpoint address.")
+            parts = row["ip"].split("/", 1)
+            host = parts[0]
+            address = _address(parts[1]) if len(parts) == 2 else None
+            endpoint = endpoint_name(host, row["port"])
+            key = (endpoint, address)
+            grouped.setdefault(key, (Endpoint("testssl.sh", endpoint, resolved_address=address), []))[1].append(row)
         inputs = [(ep, {"protocols": rows}) for ep, rows in grouped.values()]
     else:
         inputs = []
@@ -162,22 +225,29 @@ def _testssl(data: dict | list) -> list[Endpoint]:
         for result in _rows(data["scanResult"], "testssl scanResult"):
             endpoint = endpoint_name(result.get("targetHost") or result.get("ip"), result.get("port"))
             inputs.append((Endpoint("testssl.sh", endpoint, _metadata(data.get("version", data.get("testsslVersion"))),
-                                    _testssl_time(data.get("startTime"))), result))
+                                    _testssl_time(data.get("startTime")), resolved_address=_address(result.get("ip"))), result))
     for ep, result in inputs:
-        for section in ("protocols", "serverPreferences", "cipherTests"):
+        inconclusive = set()
+        for section in ("protocols", "ciphers", "serverPreferences", "cipherTests"):
             for row in _rows(result.get(section, []), f"testssl {section}"):
                 finding = row.get("finding", "")
-                if not isinstance(finding, str) or str(row.get("severity", "")).upper() in {"ERROR", "FATAL"}:
-                    continue
                 protocol = _protocol(str(row.get("id", "")))
+                severity = str(row.get("severity", "")).upper()
+                if protocol and (severity in {"WARN", "ERROR", "FATAL"} or isinstance(finding, str) and
+                                 re.search(r"STARTTLS|handshake|not tested|couldn't|could not|timeout|interrupted", finding, re.I)):
+                    inconclusive.add(protocol)
+                    continue
+                if not isinstance(finding, str) or severity in {"ERROR", "FATAL"}:
+                    continue
                 if protocol:
                     if re.search(r"(?:^|\bis\s+)not offered\b", finding, re.I):
                         _support(ep, protocol, False)
                     elif re.search(r"(?:^|\bis\s+)offered\b", finding, re.I):
                         _support(ep, protocol, True)
-                elif "cipher" in str(row.get("id", "")).lower():
-                    for name in re.findall(r"\b(?:TLS_[A-Z0-9_]+|[A-Z0-9-]*(?:AES|CHACHA20)[A-Z0-9-]+)\b", finding):
-                        ep.algorithms.append(_cipher(name, "TLS"))
+                else:
+                    ep.algorithms.extend(_testssl_ciphers(row))
+        for protocol in inconclusive:
+            ep.protocols.pop(protocol, None)
         endpoints.append(ep)
     return endpoints
 
@@ -191,7 +261,12 @@ def _sslyze(data: dict) -> list[Endpoint]:
         if not isinstance(location, dict):
             raise ValueError("Invalid SSLyze server location.")
         ep = Endpoint("SSLyze", endpoint_name(location.get("hostname"), location.get("port")),
-                      _metadata(data.get("sslyze_version")), _metadata(data.get("date_scans_completed")))
+                      _metadata(data.get("sslyze_version")), _metadata(data.get("date_scans_completed")),
+                      resolved_address=_address(location.get("ip_address")))
+        network_configuration = server.get("network_configuration") or {}
+        if not isinstance(network_configuration, dict):
+            raise ValueError("Invalid SSLyze network configuration.")
+        ep.sni = _reported_sni(network_configuration.get("tls_server_name_indication"))
         commands = server.get("scan_result") or {}
         if not isinstance(commands, dict):
             raise ValueError("Invalid SSLyze scan result.")
@@ -233,7 +308,17 @@ def _sslyze(data: dict) -> list[Endpoint]:
 def _ssh(data: dict) -> list[Endpoint]:
     if data.get("error") or "client_ip" in data:
         raise ValueError("Only completed server ssh-audit reports are supported.")
-    ep = Endpoint("ssh-audit", target_endpoint(data.get("target")))
+    target = data.get("target")
+    if isinstance(target, str) and not target.startswith("[") and target.count(":") > 1:
+        host, port = target.rsplit(":", 1)
+        try:
+            ipaddress.IPv6Address(host)
+        except ValueError as exc:
+            raise ValueError("Invalid IPv6 ssh-audit target.") from exc
+        endpoint = endpoint_name(host, port)
+    else:
+        endpoint = target_endpoint(target)
+    ep = Endpoint("ssh-audit", endpoint)
     for section, role, category in (("kex", "key-establishment", "asymmetric-cipher"),
                                     ("key", "signing", "signature"),
                                     ("enc", "encryption", "symmetric-cipher"), ("mac", "integrity", "mac")):
@@ -266,10 +351,12 @@ def parse_endpoints(data: object) -> list[Endpoint]:
     if not recognized_report(data):
         raise ValueError("Unsupported network JSON; use testssl.sh, SSLyze, or server ssh-audit output.")
     _bounded(data)
-    if isinstance(data, list) or "scanResult" in data:
+    if _flat_testssl(data) or isinstance(data, dict) and "scanResult" in data:
         endpoints = _testssl(data)
-    elif "server_scan_results" in data:
+    elif isinstance(data, dict) and "server_scan_results" in data:
         endpoints = _sslyze(data)
+    elif isinstance(data, list):
+        endpoints = [ep for row in data if not row.get("error") for ep in _ssh(row)]
     else:
         endpoints = _ssh(data)
     if not any(ep.protocols or ep.algorithms or ep.certificates for ep in endpoints):
@@ -281,8 +368,9 @@ def finding(ep: Endpoint, report_path: str, scan_id: str, primitive: str, catego
             role: str, *, name: str | None = None, protocol: str | None = None,
             mode: str | None = None, bits: int | None = None, certificate: dict | None = None,
             kind: str = "supported") -> RawFinding:
-    identity = f"{ep.endpoint}::{protocol or ''}::{category}::{name or primitive}::{kind}"
+    identity = json.dumps([ep.endpoint, ep.resolved_address, ep.sni, protocol, category, name or primitive, kind])
     network = {"sensor": ep.sensor, "sensorVersion": ep.version, "endpoint": ep.endpoint,
+               "resolvedAddress": ep.resolved_address, "sni": ep.sni,
                "observedAt": ep.observed_at, "report": report_path, "observationKind": kind,
                "identity": hashlib.sha256(identity.encode()).hexdigest()[:24],
                "testedProtocols": dict(ep.protocols), "protocol": protocol,

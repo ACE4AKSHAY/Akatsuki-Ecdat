@@ -127,7 +127,7 @@ def run_scanners(source_type: str, target: str, scan_id: str) -> List[RawFinding
     with prepared_target(source_type, target) as root:
         if source_type == "network":
             from backend.scanners.network.scanner import scan_network_path
-            return [RawFinding.model_validate(f.model_dump()) for f in scan_network_path(root, scan_id)]
+            return _coerce_findings(scan_network_path(root, scan_id), root)
         return _scan_local(root, scan_id)
 
 
@@ -141,6 +141,10 @@ def _scan_local(root, scan_id):
     source = scan_repository(root, scan_id) if root.is_dir() else confirm(scan_file(root, scan_target_id=scan_id))
     network = scan_network_path(root, scan_id, strict=False) if root.is_dir() or root.suffix.lower() == ".json" else []
     raw = [*source, *scan_dependencies(root, scan_id), *scan_infrastructure(root, scan_id), *network]
+    return _coerce_findings(raw, root)
+
+
+def _coerce_findings(raw, root):
     categories = {"symmetric-cipher": "symmetric", "asymmetric-cipher": "asymmetric_kem",
                   "signature": "asymmetric_sig", "certificate": "cert"}
     findings = []

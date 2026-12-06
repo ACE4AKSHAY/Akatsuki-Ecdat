@@ -21,7 +21,7 @@ from backend.engine.standards import classify
 from backend.engine.context import build_context, infer_artifact_type
 from backend.engine.hndl import assess_hndl
 from backend.engine.readiness import assess_readiness
-from backend.engine.strategy import build_migration_strategy
+from backend.engine.strategy import NETWORK_CONTEXT_ASSUMPTION, build_migration_strategy
 
 CANONICAL_ALGORITHM_MAP = {
     "SHA1": ("SHA-1", "1.3.14.3.2.26", "hash", ["digest"], 80, 0),
@@ -246,9 +246,7 @@ def normalize_findings(
             )
 
             if f.networkFacts:
-                strategy["assumptions"].append(
-                    "Imported sensor evidence does not establish exposure or business data lifetime; Mosca uses scenario defaults."
-                )
+                strategy["assumptions"].append(NETWORK_CONTEXT_ASSUMPTION)
                 if f.protocol == "SSH" and strategy["action"] == "manual-review":
                     rec = {**rec, "recommendedReplacement": "Review required", "referenceStandard": "SSH deployment-specific review"}
 
@@ -309,7 +307,7 @@ def normalize_findings(
             )
 
             crypto_props = CryptoProperties(
-                assetType=("certificate" if f.primitiveCategory == "cert" else "protocol" if f.primitiveCategory == "protocol" else "algorithm"),
+                assetType=("certificate" if f.primitiveCategory in {"cert", "certificate"} else "protocol" if f.primitiveCategory == "protocol" else "algorithm"),
                 algorithmProperties=AlgorithmProperties(
                     primitive=prim_cat,
                     parameterSetIdentifier=can_name,

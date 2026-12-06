@@ -5,6 +5,8 @@ action, explicit blockers and a phased playbook.
 """
 from __future__ import annotations
 
+NETWORK_CONTEXT_ASSUMPTION = "Imported sensor evidence does not establish exposure or business data lifetime; Mosca uses scenario defaults."
+
 from typing import Any, Dict, List, Optional
 
 from backend.engine.playbook import build_playbook
@@ -106,7 +108,7 @@ def build_migration_strategy(
 
     # Imported SSH algorithms need an SSH-specific deployment policy. A TLS
     # group or certificate playbook is not a safe replacement for SSH KEX.
-    if protocol == "SSH" and usage_context in {"key-establishment", "signing", "transport"}:
+    if protocol == "SSH":
         assumptions.append("Confirm supported SSH key-exchange and host-key algorithms with the server and client owners.")
         rationale = "SSH capabilities were advertised; choose and validate an SSH-specific migration path with both peers."
     # 1. Certificates are lifecycle assets first and algorithm assets second.

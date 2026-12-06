@@ -20,7 +20,7 @@ from backend.models.schemas import (
 from backend.engine.risk import calculate_mosca_ratio, get_mosca_tier
 from backend.engine.context import infer_artifact_type
 from backend.engine.readiness import assess_readiness
-from backend.engine.strategy import build_migration_strategy
+from backend.engine.strategy import NETWORK_CONTEXT_ASSUMPTION, build_migration_strategy
 
 router = APIRouter(prefix="/assets", tags=["Assets"])
 
@@ -335,8 +335,13 @@ def update_asset_context(
     )
     compliance_target = payload.complianceTarget or enrichment.get("complianceTarget", "NIST-general")
     evidence = dict(enrichment.get("evidence") or {})
+    sensor_protocol = (evidence.get("network") or {}).get("protocol")
+    if sensor_protocol and payload.protocol and payload.protocol != sensor_protocol:
+        raise HTTPException(status_code=422, detail="The observed sensor protocol cannot be overridden; import new evidence to change it.")
     if payload.protocol:
         evidence["protocol"] = payload.protocol
+    if sensor_protocol:
+        evidence["protocol"] = sensor_protocol
 
     readiness = assess_readiness(
         artifact_type=artifact_type,
@@ -359,6 +364,9 @@ def update_asset_context(
         mosca_tier=db_asset.risk_tier,
         protocol=evidence.get("protocol"),
     )
+
+    if evidence.get("network"):
+        strategy["assumptions"].append(NETWORK_CONTEXT_ASSUMPTION)
 
     enrichment.update({
         "usageContext": usage_context,
