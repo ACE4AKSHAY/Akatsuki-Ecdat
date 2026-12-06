@@ -104,4 +104,4 @@ python scripts/validate_registry.py
 
 Run `npm test` and `npm run build` from `frontend`, and the full `python -m pytest -q` from the repository root. API/CBOM tests verify persisted provenance, multiple endpoints, configuration drift, malformed uploads, schema-valid interchange and SSH-safe plans. The frontend tests verify upload mapping and the evidence panel. No real endpoint probing is part of these checks.
 
-Active sensor execution, scheduled freshness/coverage reporting, broader configuration formats, effective Nginx configuration resolution and new standards-transition deadline policies remain separate roadmap work.
+Active sensor execution, scheduled freshness/coverage reporting, broader configuration formats and effective Nginx configuration resolution remain separate roadmap work. Standards-transition reference horizons were added in 1.5.0; see [transition posture](TRANSITION_POSTURE.md).

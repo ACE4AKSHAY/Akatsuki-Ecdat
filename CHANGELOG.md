@@ -8,6 +8,19 @@ All notable changes to ECDAT are recorded here. The format follows
 
 Nothing pending.
 
+## [1.5.0] - 2026-12-07
+
+### Added
+
+- Reviewed NIST IR 8547 final-source metadata and six public-key family/role transition rules in registry version 2026.12.1, including an explicit finite-field DH entry. End-of-year horizons become 2031-01-01 and 2036-01-01 calendar boundaries.
+- Independent, saved transition references in asset assessments and the migration roadmap, with exact alias matching, parameter/purpose review states, source status, scope and assessment freshness. Legacy scans remain unassessed until explicitly refreshed.
+- Registry validation for source/rule structures and dates; CBOM namespace and CSV/XLSX transition provenance; dashboard source/date cards; design/implementation guide with three-developer ownership.
+
+### Fixed
+
+- Context reassessment now audits transition snapshots and rebuilds the exported CBOM in the same transaction as the saved asset change.
+- CBOM comparison includes meaningful transition changes while ignoring assessment/review timestamps and registry-version-only changes.
+
 ## [1.4.0] - 2026-12-06
 
 ### Added
@@ -212,6 +225,7 @@ launcher and the LAN sharing mode.
 
 [Unreleased]: https://github.com/ACE4AKSHAY/Akatsuki-Ecdat/compare/v1.3.0...HEAD
 [1.4.0]: https://github.com/ACE4AKSHAY/Akatsuki-Ecdat/compare/1ca08c8...akshay
+[1.5.0]: https://github.com/ACE4AKSHAY/Akatsuki-Ecdat/compare/a0b4ea0...akshay
 [1.3.0]: https://github.com/ACE4AKSHAY/Akatsuki-Ecdat/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ACE4AKSHAY/Akatsuki-Ecdat/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/ACE4AKSHAY/Akatsuki-Ecdat/compare/v1.0.0...v1.1.0

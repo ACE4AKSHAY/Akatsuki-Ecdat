@@ -5,6 +5,7 @@ import { AssessmentBadges } from '../components/AssessmentBadges';
 import { MigrationPlan } from '../components/MigrationPlan';
 import { ReadinessBreakdown } from '../components/ReadinessBreakdown';
 import { NetworkEvidence } from '../components/NetworkEvidence';
+import { TransitionReference } from '../components/TransitionReference';
 import { formatYears } from '../format';
 import { fetchAssetDetail, updateAssetContext, mapBackendAssetToFrontend } from '../api';
 
@@ -115,6 +116,7 @@ export const AssetDetailPage: React.FC<AssetDetailPageProps> = ({
       </div>
       <AssessmentBadges asset={shown} />
       <NetworkEvidence facts={shown.networkFacts} />
+      <TransitionReference posture={shown.transitionPosture} />
 
       {/* Ratio Callout */}
       <div

@@ -2,6 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchLiveAssets, fetchScans, startScan, computeAssetTier, computeAllAssetsWithZ, mapBackendAssetToFrontend, downloadReportUrl, setAccessToken, uploadScan, fetchAssetDetail, updateAssetContext, fetchRoadmap } from './api';
 afterEach(() => { setAccessToken(''); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); });
 describe('backend integration', () => {
+  it('preserves a saved transition reference without inventing one for old assets', () => {
+    const posture = { status: 'scheduled', assessedOn: '2026-12-06', disallowedOn: '2036-01-01' };
+    expect(mapBackendAssetToFrontend({ecdatEnrichment: {transitionPosture: posture}}).transitionPosture).toEqual(posture);
+    expect(mapBackendAssetToFrontend({ecdatEnrichment: {}}).transitionPosture).toBeUndefined();
+  });
   it('keeps empty results empty', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ok:true,json:async () => ({items:[],pages:1})}));
     expect(await fetchLiveAssets('empty')).toEqual([]);

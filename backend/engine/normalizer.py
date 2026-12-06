@@ -18,6 +18,7 @@ from backend.models.schemas import (
 from backend.engine.risk import evaluate_risk
 from backend.engine.recommend import generate_recommendation
 from backend.engine.standards import classify
+from backend.engine.transitions import assess_transition
 from backend.engine.context import build_context, infer_artifact_type
 from backend.engine.hndl import assess_hndl
 from backend.engine.readiness import assess_readiness
@@ -279,6 +280,7 @@ def normalize_findings(
                 classicalStatus=classical_status,
                 quantumStatus=quantum_status,
                 standardsMaturity=assessment["standardsMaturity"],
+                transitionPosture=assess_transition(can_name, usage_context, key_size_bits=f.keySizeBits, compliance_target=compliance_target),
                 migrationAction=strategy["action"],
                 migrationPhase=strategy["phase"],
                 complianceTarget=compliance_target,
@@ -299,6 +301,7 @@ def normalize_findings(
                     "detectedPrimitive": f.detectedPrimitive,
                     "detectionTier": f.detectionTier,
                     "mode": f.mode,
+                    "keySizeBits": f.keySizeBits,
                     "protocol": f.protocol,
                     "sourceModule": f.sourceModule,
                     "referencedPaths": f.referencedPaths,

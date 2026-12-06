@@ -43,7 +43,25 @@ export interface CertificateFacts {
   sanCount?: number;
 }
 
+export interface TransitionPosture {
+  status: string;
+  referenceOnly: boolean;
+  profile: string;
+  assessedOn: string;
+  registryVersion: string;
+  scope: string;
+  note: string;
+  deprecationOn?: string | null;
+  disallowedOn?: string | null;
+  sourceTitle?: string;
+  sourceUrl?: string | null;
+  sourceStatus?: string | null;
+  sourceSection?: string;
+  parameterStatus?: string;
+}
+
 export interface FrontendAsset {
+  transitionPosture?: TransitionPosture | null;
   networkFacts?: NetworkFacts;
   id?: string;
   name: string;
@@ -118,6 +136,7 @@ export interface AssetDetailResponse {
 }
 
 export interface RoadmapItem {
+  transitionPosture?: TransitionPosture | null;
   id: string;
   bomRef: string;
   name: string;
@@ -139,6 +158,7 @@ export interface RoadmapPhase {
 }
 
 export interface RoadmapResponse {
+  transitionNotice?: string;
   scanId: string;
   total: number;
   summary: Record<string, number>;

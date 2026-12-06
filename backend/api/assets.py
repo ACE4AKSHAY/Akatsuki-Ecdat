@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from backend.database import get_db
-from backend.models.db_models import Asset, AuditEvent, Recommendation
+from backend.models.db_models import Asset, AuditEvent, Recommendation, Scan
 from backend.models.schemas import (
     AssetSummaryResponse,
     AssetDetailResponse,
@@ -20,6 +20,8 @@ from backend.models.schemas import (
 from backend.engine.risk import calculate_mosca_ratio, get_mosca_tier
 from backend.engine.context import infer_artifact_type
 from backend.engine.readiness import assess_readiness
+from backend.engine.transitions import assess_transition
+from backend.engine.normalizer import build_cyclonedx_document
 from backend.engine.strategy import NETWORK_CONTEXT_ASSUMPTION, build_migration_strategy
 
 router = APIRouter(prefix="/assets", tags=["Assets"])
@@ -61,6 +63,7 @@ def _assessment_from(enrichment) -> dict:
         "classicalStatus": enrichment.classicalStatus,
         "quantumStatus": enrichment.quantumStatus,
         "standardsMaturity": enrichment.standardsMaturity,
+        "transitionPosture": enrichment.transitionPosture,
         "usageContext": enrichment.usageContext,
         "contextConfidence": enrichment.contextConfidence,
         "artifactType": enrichment.artifactType,
@@ -322,6 +325,7 @@ def update_asset_context(
     enrichment = dict(asset_dict.get("ecdatEnrichment", {}))
     primitive_category = db_asset.primitive_category or enrichment.get("artifactType", "algorithm")
     before = {
+        "transitionPosture": enrichment.get("transitionPosture"),
         "usageContext": enrichment.get("usageContext"),
         "artifactType": enrichment.get("artifactType"),
         "complianceTarget": enrichment.get("complianceTarget"),
@@ -369,6 +373,7 @@ def update_asset_context(
         strategy["assumptions"].append(NETWORK_CONTEXT_ASSUMPTION)
 
     enrichment.update({
+        "transitionPosture": assess_transition(db_asset.name, usage_context, key_size_bits=evidence.get("keySizeBits") or (enrichment.get("certificateFacts") or {}).get("keySizeBits"), compliance_target=compliance_target),
         "usageContext": usage_context,
         "contextConfidence": 1.0,
         "artifactType": artifact_type,
@@ -404,6 +409,7 @@ def update_asset_context(
         rec.assumptions_json = json.dumps(strategy["assumptions"])
 
     after = {
+        "transitionPosture": enrichment.get("transitionPosture"),
         "usageContext": usage_context,
         "artifactType": artifact_type,
         "complianceTarget": compliance_target,
@@ -421,6 +427,13 @@ def update_asset_context(
         before_json=json.dumps(before),
         after_json=json.dumps(after),
     ))
+    # Keep the interchange snapshot aligned with the saved operator reassessment.
+    db.flush()
+    scan = db.get(Scan, db_asset.scan_id)
+    if scan:
+        saved_assets = db.query(Asset).filter(Asset.scan_id == db_asset.scan_id).all()
+        canonical = [CanonicalCBOMAsset.model_validate(json.loads(a.asset_json)) for a in saved_assets]
+        scan.raw_cbom_json = build_cyclonedx_document(scan.id, canonical).model_dump_json(by_alias=True)
     db.commit()
 
     return get_asset_detail(asset_id, db)

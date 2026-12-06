@@ -1,6 +1,6 @@
 {
-  "registryVersion": "2026.11.3",
-  "reviewedOn": "2026-11-19",
+  "registryVersion": "2026.12.1",
+  "reviewedOn": "2026-12-06",
   "description": "Versioned cryptographic standards and migration policy registry. Every recommendation points at an entry here so policy is reviewable without changing application logic.",
   "entries": [
     {
@@ -754,6 +754,37 @@
         "NIST SP 800-56A"
       ],
       "notes": ""
+    },
+    {
+      "id": "dh",
+      "displayName": "Finite-field Diffie-Hellman",
+      "aliases": [
+        "DH",
+        "DHE",
+        "Diffie-Hellman",
+        "Finite-field DH"
+      ],
+      "family": "asymmetric",
+      "standard": "NIST SP 800-56A",
+      "status": "final",
+      "reviewedOn": "2026-12-06",
+      "useCases": [
+        "key-establishment"
+      ],
+      "securityProfile": "parameter-dependent",
+      "classicalStatus": "unknown",
+      "quantumStatus": "vulnerable",
+      "defaultAction": "hybridize",
+      "latencyImpact": "deployment-dependent",
+      "costImpact": "protocol and peer changes",
+      "constraints": [
+        "Approved parameters and group size require verification."
+      ],
+      "references": [
+        "NIST SP 800-56A",
+        "NIST IR 8547, Table 4"
+      ],
+      "notes": "Finite-field key establishment is quantum-vulnerable; this family entry does not establish parameter approval."
     },
     {
       "id": "x25519",
@@ -1525,6 +1556,78 @@
           "fit": "transition"
         }
       ]
+    }
+  ],
+  "transitionSources": [
+    {
+      "id": "nist-ir-8547-2026",
+      "title": "NIST IR 8547 (October 2026)",
+      "status": "final",
+      "publishedOn": "2026-10-27",
+      "reviewedOn": "2026-12-06",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf"
+    }
+  ],
+  "transitionPolicies": [
+    {
+      "id": "nist-8547-rsa-signing",
+      "entryId": "rsa",
+      "usageContext": "signing",
+      "sourceId": "nist-ir-8547-2026",
+      "section": "4.1.1, Table 2",
+      "minimumKeySizeBits": 2048,
+      "deprecationAfterYear": 2030,
+      "disallowedAfterYear": 2035
+    },
+    {
+      "id": "nist-8547-ecdsa-signing",
+      "entryId": "ecdsa",
+      "usageContext": "signing",
+      "sourceId": "nist-ir-8547-2026",
+      "section": "4.1.1, Table 2",
+      "minimumKeySizeBits": 224,
+      "deprecationAfterYear": 2030,
+      "disallowedAfterYear": 2035
+    },
+    {
+      "id": "nist-8547-eddsa-signing",
+      "entryId": "eddsa",
+      "usageContext": "signing",
+      "sourceId": "nist-ir-8547-2026",
+      "section": "4.1.1, Table 2",
+      "minimumKeySizeBits": 255,
+      "deprecationAfterYear": 2030,
+      "disallowedAfterYear": 2035
+    },
+    {
+      "id": "nist-8547-rsa-key-establishment",
+      "entryId": "rsa",
+      "usageContext": "key-establishment",
+      "sourceId": "nist-ir-8547-2026",
+      "section": "4.1.2, Table 4",
+      "minimumKeySizeBits": 2048,
+      "deprecationAfterYear": 2030,
+      "disallowedAfterYear": 2035
+    },
+    {
+      "id": "nist-8547-ecdh-key-establishment",
+      "entryId": "ecdh",
+      "usageContext": "key-establishment",
+      "sourceId": "nist-ir-8547-2026",
+      "section": "4.1.2, Table 4",
+      "minimumKeySizeBits": 224,
+      "deprecationAfterYear": 2030,
+      "disallowedAfterYear": 2035
+    },
+    {
+      "id": "nist-8547-dh-key-establishment",
+      "entryId": "dh",
+      "usageContext": "key-establishment",
+      "sourceId": "nist-ir-8547-2026",
+      "section": "4.1.2, Table 4",
+      "minimumKeySizeBits": 2048,
+      "deprecationAfterYear": 2030,
+      "disallowedAfterYear": 2035
     }
   ]
 }

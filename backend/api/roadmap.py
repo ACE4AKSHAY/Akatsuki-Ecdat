@@ -33,6 +33,7 @@ def get_roadmap(scan_id: str, db: Session = Depends(get_db)):
     for asset in assets:
         phase = asset.migration_phase if asset.migration_phase in grouped else "monitor"
         grouped[phase].append({
+            "transitionPosture": _posture(asset),
             "id": asset.id,
             "bomRef": asset.bom_ref,
             "name": asset.name,
@@ -57,6 +58,7 @@ def get_roadmap(scan_id: str, db: Session = Depends(get_db)):
         })
 
     return {
+        "transitionNotice": "NIST reference horizons are saved assessment snapshots, not approval or compliance verdicts. Earlier organization-specific requirements may apply.",
         "scanId": scan_id,
         "phases": phases,
         "total": len(assets),
@@ -75,3 +77,10 @@ def _target(asset: Asset) -> str:
         return enrichment.get("recommendedReplacement", "")
     except (TypeError, ValueError):
         return ""
+
+
+def _posture(asset: Asset):
+    try:
+        return json.loads(asset.asset_json).get("ecdatEnrichment", {}).get("transitionPosture")
+    except (TypeError, ValueError):
+        return None

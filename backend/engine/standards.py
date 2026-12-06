@@ -245,6 +245,7 @@ def registry_summary() -> Dict[str, Any]:
                 "classicalStatus": entry["classicalStatus"],
                 "quantumStatus": entry["quantumStatus"],
                 "references": entry.get("references", []),
+                "transitionPolicies": [r for r in registry.get("transitionPolicies", []) if r["entryId"] == entry["id"]],
             }
             for entry in registry["entries"]
         ],
@@ -331,4 +332,5 @@ def validate_registry() -> List[str]:
             if fit not in _KNOWN_FITS:
                 problems.append(f"{path_id}: unknown candidate fit '{fit}'")
 
-    return problems
+    from backend.engine.transitions import validate_transition_registry
+    return problems + validate_transition_registry(registry)

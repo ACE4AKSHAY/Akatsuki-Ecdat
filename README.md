@@ -2,7 +2,7 @@
 
 ECDAT is a local React dashboard and FastAPI pipeline for discovering cryptographic assets in source code, dependency manifests, binary evidence, infrastructure configuration, certificates and container package inventories. It normalizes findings into a CycloneDX-aligned CBOM model, estimates migration urgency with Mosca's inequality, recommends review actions and exports reports.
 
-Current release: **1.4.0**. See the [changelog](CHANGELOG.md) for what changed and
+Current release: **1.5.0**. See the [changelog](CHANGELOG.md) for what changed and
 the [architecture reference](documentation/ARCHITECTURE.md) for how the modules
 fit together, and the [competitive landscape note](documentation/COMPETITIVE_LANDSCAPE_AND_ROADMAP.md)
 for the upgrade roadmap.
@@ -61,6 +61,7 @@ On Windows the backend equivalent is `.venv\Scripts\python.exe -m uvicorn backen
 - Import testssl.sh, SSLyze and server ssh-audit JSON, retaining endpoint evidence and comparing explicitly bound TLS configuration.
 - Run source, dependency/binary, infrastructure and certificate discovery through one pipeline.
 - Search and filter inventory, inspect asset evidence and review migration recommendations.
+- Review dated NIST transition reference horizons, source/scope and unknown applicability in asset detail and the migration roadmap.
 - Explore a temporary quantum threat timeline with years shown to at most two decimals and an explanation of X, Y and Z.
 - Review a compact heatmap of counts by business criticality and risk tier; select a cell to inspect every grouped asset.
 - Export PDF, CSV, XLSX and CycloneDX-aligned JSON using the saved assessment.
@@ -177,7 +178,7 @@ ecdat.bat test
 
 Or run `.venv/bin/python scripts/launcher.py test` on macOS/Linux. The individual checks are `.venv/bin/pytest -q`, `npm test` and `npm run build` (the npm commands run in `frontend`). Pytest uses a temporary database and worker state directory. An optional `ECDAT_TEST_DATABASE_URL` must point only to dedicated test data.
 
-Local verification for 1.4.0 passes **269 backend tests (one skipped) and 31 frontend tests**, plus a production build, on Windows with Python 3.10 and Node 22. Capacity tests complete a 101 MiB workspace with 10,002 files, a 101 MiB ZIP upload and a 21 MiB image inventory. They also check configurable limits, cleanup and timeout handling. A contract test keeps the committed [openapi.json](openapi.json) in lockstep with the generated schema, and the emitted CBOM is validated against the official CycloneDX 1.6 JSON schema (vendored in the repository) in tests and CI. The [CI workflow](.github/workflows/ci.yml) runs the backend suite on Windows and Linux across Python 3.10 and 3.12, the frontend unit tests, the production build, the registry policy check and the CBOM validation. The [compatibility workflow](.github/workflows/compatibility.yml) checks Windows batch setup, tests, build, a 21 MiB upload through the LAN proxy and shutdown. Check the Actions result for your revision. A second device on your network must still verify firewall/router reachability.
+Local verification for 1.5.0 passes **313 backend tests (one skipped) and 36 frontend tests**, plus a production build, on Windows with Python 3.10 and Node 22. Capacity tests complete a 101 MiB workspace with 10,002 files, a 101 MiB ZIP upload and a 21 MiB image inventory. They also check configurable limits, cleanup and timeout handling. A contract test keeps the committed [openapi.json](openapi.json) in lockstep with the generated schema, and the emitted CBOM is validated against the official CycloneDX 1.6 JSON schema (vendored in the repository) in tests and CI. The [CI workflow](.github/workflows/ci.yml) runs the backend suite on Windows and Linux across Python 3.10 and 3.12, the frontend unit tests, the production build, the registry policy check and the CBOM validation. The [compatibility workflow](.github/workflows/compatibility.yml) checks Windows batch setup, tests, build, a 21 MiB upload through the LAN proxy and shutdown. Check the Actions result for your revision. A second device on your network must still verify firewall/router reachability.
 
 For CI pipelines outside this repository, the composite GitHub Action ([action.yml](action.yml)) runs a headless discovery scan and uploads `cbom.json` plus `results.sarif`:
 
@@ -198,6 +199,7 @@ The [test and sample-data map](documentation/TEST_DATA.md) identifies automated 
 
 - [Architecture reference](documentation/ARCHITECTURE.md): module ownership, data flow, extension points and the request lifecycle.
 - [Network discovery design and technical guide](documentation/NETWORK_DISCOVERY.md): native report import, configuration reconciliation, three-developer ownership, demo and limitations.
+- [Transition posture design and technical guide](documentation/TRANSITION_POSTURE.md): reviewed policy dates, family/role mapping, saved assessment/audit behavior and three-developer ownership.
 - [Competitive landscape and roadmap](documentation/COMPETITIVE_LANDSCAPE_AND_ROADMAP.md): how ECDAT compares with CBOMkit, cdxgen, cryptobom-forge and the commercial field, and the phased upgrade plan.
 - [Migration playbook](documentation/MIGRATION_PLAYBOOK.md): how to read an asset, what each action means, context overrides and how to sequence the work.
 - [Operations guide](documentation/OPERATIONS.md): configuration, health probes, logging, security posture, database maintenance and registry upkeep.

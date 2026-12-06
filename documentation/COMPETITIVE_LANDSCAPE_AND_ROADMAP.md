@@ -144,6 +144,8 @@ Prioritised by how much they matter to real PQC-migration programmes.
    registry, and surface them in the roadmap (the AC-Scanner/pqaudit
    alignment).
 
+Implementation status (2026-12-07): items 5 and 6 were delivered in 1.4.0 as offline native report import and explicit Nginx protocol reconciliation; supported/advertised capability is distinguished from negotiated session evidence. Item 7 is delivered in 1.5.0 as reviewed NIST reference horizons, saved assessment snapshots, roadmap/detail display and CBOM/CSV/XLSX provenance. See [transition design and technical guide](TRANSITION_POSTURE.md). Active probing and effective deployment resolution remain separate extensions. The next numbered pending item is 8.
+
 ### Phase 3 — Depth of analysis (credibility gap)
 
 8. **Tier-3 misuse analysis** in the source scanner: hardcoded key/secret

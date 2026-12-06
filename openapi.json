@@ -3,7 +3,7 @@
   "info": {
     "title": "ECDAT Backend API (Module M7)",
     "description": "Enterprise Cryptographic Discovery & Analysis Tool (ECDAT) Backend API.\nCoordinates discovery scanning, Mosca quantum risk assessment, PQC recommendations, and CycloneDX 1.6 Cryptography Bill of Materials (CBOM) export.",
-    "version": "1.4.0"
+    "version": "1.5.0"
   },
   "paths": {
     "/scans": {
@@ -1608,6 +1608,18 @@
             "type": "string",
             "title": "Standardsmaturity",
             "default": "not-applicable"
+          },
+          "transitionPosture": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transitionposture"
           },
           "migrationAction": {
             "type": "string",

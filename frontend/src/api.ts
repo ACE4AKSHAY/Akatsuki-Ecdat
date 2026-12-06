@@ -63,6 +63,7 @@ export function mapBackendAssetToFrontend(backendItem: any): FrontendAsset {
     certificateFacts: enc.certificateFacts || undefined,
     evidence: enc.evidence || {},
     networkFacts: enc.evidence?.network || undefined,
+    transitionPosture: enc.transitionPosture || undefined,
     relatedAssetRefs: enc.relatedAssetRefs || [],
   };
 }

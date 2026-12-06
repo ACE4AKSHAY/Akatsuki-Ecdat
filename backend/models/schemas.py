@@ -96,6 +96,7 @@ class EcdatEnrichment(BaseModel):
     classicalStatus: str = "unknown"
     quantumStatus: str = "unknown"
     standardsMaturity: str = "not-applicable"
+    transitionPosture: Optional[Dict[str, Any]] = None
     migrationAction: str = "manual-review"
     migrationPhase: str = "monitor"
     complianceTarget: str = "NIST-general"

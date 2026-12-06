@@ -87,6 +87,14 @@ def export_scan_report(
             "observed_at": network.get("observedAt", ""),
             "resolved_address": network.get("resolvedAddress", ""),
             "network_sni": network.get("sni", ""),
+            "transition_status": (enrichment.get("transitionPosture") or {}).get("status", "not-assessed"),
+            "deprecation_on": (enrichment.get("transitionPosture") or {}).get("deprecationOn"),
+            "disallowed_on": (enrichment.get("transitionPosture") or {}).get("disallowedOn"),
+            "transition_assessed_on": (enrichment.get("transitionPosture") or {}).get("assessedOn"),
+            "transition_source": (enrichment.get("transitionPosture") or {}).get("sourceUrl"),
+            "transition_scope": (enrichment.get("transitionPosture") or {}).get("scope"),
+            "transition_source_status": (enrichment.get("transitionPosture") or {}).get("sourceStatus"),
+            "transition_registry_version": (enrichment.get("transitionPosture") or {}).get("registryVersion"),
         })
 
     content_bytes, media_type, filename = generate_report(

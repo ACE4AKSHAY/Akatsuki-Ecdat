@@ -95,6 +95,8 @@ There are exactly two handoff boundaries in this project. This file defines both
 
 ## 3. What "locked" means
 
+**Additive amendment (1.5.0):** optional `ecdatEnrichment.transitionPosture` holds a dated reference assessment with source, scope, profile, calendar boundaries and unknown/applicability states. Existing field names and risk/phase meanings remain intact. The raw-finding shape is unchanged; `evidence.keySizeBits` preserves existing reported parameters for reassessment. Context changes audit the posture and rebuild the CBOM snapshot transactionally. See `documentation/TRANSITION_POSTURE.md`.
+
 **Additive amendment (1.4.0):** the network discovery increment adds source `M10_network_report_scanner`, tier `network-report`, and optional `networkFacts` at the raw-finding boundary. Existing field names and scanner values are preserved. The shared machine-readable schema is `shared/schemas/raw_finding.schema.json`. Normalized assets carry the facts inside the existing `ecdatEnrichment.evidence.network` bag, and the interchange export uses the existing `ecdat:evidence` namespace. The API adds input kind `network`; see `documentation/NETWORK_DISCOVERY.md` for the native report contract and A/B/C ownership.
 
 - Once everyone has read this file once at kickoff, nobody edits it solo. If a field genuinely needs to change mid-day, say so out loud / in the group chat first — B has final say since B's modules are the ones on both sides of the wire.

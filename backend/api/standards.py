@@ -47,6 +47,8 @@ def list_standards(
     return {
         "registryVersion": summary["registryVersion"],
         "reviewedOn": summary["reviewedOn"],
+        "transitionSources": registry.get("transitionSources", []),
+        "transitionPolicies": registry.get("transitionPolicies", []),
         "complianceTarget": complianceTarget,
         "entries": entries,
         "migrationPaths": [
@@ -61,4 +63,8 @@ def get_standard(entry_id: str):
     entry = get_entry(entry_id)
     if not entry:
         raise HTTPException(status_code=404, detail=f"Standard entry '{entry_id}' not found")
-    return entry
+    registry = get_registry()
+    policies = [r for r in registry.get("transitionPolicies", []) if r["entryId"] == entry_id]
+    source_ids = {r["sourceId"] for r in policies}
+    return {**entry, "transitionPolicies": policies,
+            "transitionSources": [s for s in registry.get("transitionSources", []) if s["id"] in source_ids]}

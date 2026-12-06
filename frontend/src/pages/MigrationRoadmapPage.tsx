@@ -4,6 +4,7 @@ import { RoadmapResponse } from '../types';
 import { fetchRoadmap } from '../api';
 import { RiskChip } from '../components/RiskChip';
 import { Badge } from '../components/AssessmentBadges';
+import { TransitionReference } from '../components/TransitionReference';
 
 interface Props {
   scanId?: string;
@@ -39,6 +40,7 @@ export const MigrationRoadmapPage: React.FC<Props> = ({ scanId, onSelectAsset })
 
   return (
     <div>
+      <p className="text-sm text-ink-soft mb-4">{data.transitionNotice || 'Transition references are dated assessments; applicability requires review.'}</p>
       <div className="metric-grid">
         {data.phases.map(phase => (
           <div className={`metric ${phase.id === 'immediate' ? 'critical' : phase.id === 'transition' ? 'warning' : phase.id === 'target' ? 'teal' : 'neutral'}`} key={phase.id}>
@@ -59,7 +61,7 @@ export const MigrationRoadmapPage: React.FC<Props> = ({ scanId, onSelectAsset })
             <table className="w-full border-collapse text-[12.6px]">
               <thead>
                 <tr>
-                  {['Asset', 'Use', 'Action', 'Readiness', 'HNDL', 'Target', 'Risk'].map(h => (
+                  {['Asset', 'Use', 'Action', 'Readiness', 'HNDL', 'Target', 'Risk', 'Transition reference'].map(h => (
                     <th key={h} className="text-left font-medium text-ink-faint text-[11px] pb-2 border-b border-border-strong pr-3">{h}</th>
                   ))}
                 </tr>
@@ -74,6 +76,7 @@ export const MigrationRoadmapPage: React.FC<Props> = ({ scanId, onSelectAsset })
                     <td className="py-[9px] pr-3 border-b border-border text-ink-soft">{item.hndlTier || '—'}</td>
                     <td className="py-[9px] pr-3 border-b border-border font-mono text-[11.5px] text-ink-soft">{item.target || '—'}</td>
                     <td className="py-[9px] pr-3 border-b border-border"><RiskChip tier={(item.riskTier || 'low').toLowerCase() as 'critical' | 'high' | 'medium' | 'low'} /></td>
+                    <td className="py-[9px] pr-3 border-b border-border"><TransitionReference posture={item.transitionPosture} compact /></td>
                   </tr>
                 ))}
               </tbody>
