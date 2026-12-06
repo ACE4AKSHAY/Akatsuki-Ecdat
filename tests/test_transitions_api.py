@@ -108,3 +108,71 @@ def test_diff_compares_policy_outcomes_but_ignores_assessment_date():
     assert _fingerprint(later) == _fingerprint(view)
     later["transitionPosture"]["status"] = "deprecation-window"
     assert _fingerprint(later) != _fingerprint(view)
+
+
+def test_routine_context_save_preserves_zero_size_evidence(scanned):
+    client, _, asset = scanned
+    with SessionLocal() as db:
+        row = db.query(Asset).filter(Asset.bom_ref == asset["bom-ref"]).one()
+        data = json.loads(row.asset_json)
+        evidence = data["ecdatEnrichment"]["evidence"]
+        evidence.pop("transitionInputs", None)  # Legacy raw parameter evidence.
+        evidence["keySizeBits"] = 0
+        data["ecdatEnrichment"]["certificateFacts"] = {"keyAlgorithm": "RSA", "keySizeBits": 2048}
+        row.asset_json = json.dumps(data)
+        db.commit()
+    result = client.patch(f"/assets/{asset['bom-ref']}/context", json={"usageContext": "signing"})
+    assert result.status_code == 200, result.text
+    assert result.json()["asset"]["ecdatEnrichment"]["transitionPosture"]["status"] == "needs-context"
+
+
+def test_catalog_does_not_label_general_nist_rules_as_cnsa():
+    with TestClient(app) as client:
+        data = client.get("/standards", params={"complianceTarget": "CNSA2.0"}).json()
+        assert data["transitionProfile"] == "NIST-general"
+        assert data["transitionPolicies"] == []
+        assert all(not row["transitionPolicies"] for row in data["entries"])
+
+
+def test_context_revisions_preserve_cbom_identity(scanned):
+    client, sid, asset = scanned
+    before = client.get(f"/cbom/{sid}").json()
+    response = client.patch(f"/assets/{asset['bom-ref']}/context", json={"usageContext": "key-establishment"})
+    assert response.status_code == 200
+    after = client.get(f"/cbom/{sid}").json()
+    assert after["serialNumber"] == before["serialNumber"]
+    assert after["version"] == before["version"] + 1
+
+
+def test_concurrent_context_edits_survive_together_in_the_cbom(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from sqlalchemy import event
+    from sqlalchemy.dialects import postgresql
+    from backend.database import engine
+    monkeypatch.setenv("ECDAT_STATE_DIR", str(tmp_path / "state"))
+    report = tmp_path / "ssh.json"
+    report.write_text(json.dumps({"target": "ssh.example:22", "banner": {}, "key": [
+        {"algorithm": "rsa-sha2-256", "keysize": 2048}, {"algorithm": "rsa-sha2-512", "keysize": 2048}]}))
+    locked = []
+    def observe(conn, clause, *args):
+        if getattr(clause, "_for_update_arg", None) is not None:
+            locked.append(str(clause.compile(dialect=postgresql.dialect())))
+    with TestClient(app) as client:
+        sid = client.post("/scans", json={"sourceType": "network", "target": str(report)}).json()["scanId"]
+        assert wait_finished(client, sid)["status"] == "completed"
+        assets = client.get("/assets", params={"scanId": sid}).json()["items"]
+        before = client.get(f"/cbom/{sid}").json()
+        roles = ["token-signing", "firmware-signing"]
+        event.listen(engine, "before_execute", observe)
+        try:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(lambda pair: client.patch(f"/assets/{pair[0]['bom-ref']}/context", json={"usageContext": pair[1]}), zip(assets, roles)))
+        finally:
+            event.remove(engine, "before_execute", observe)
+        assert all(result.status_code == 200 for result in results)
+        document = client.get(f"/cbom/{sid}").json()
+        assert document["serialNumber"] == before["serialNumber"]
+        assert document["version"] == before["version"] + 2
+        assert len(locked) == 2 and all("FOR UPDATE" in query for query in locked)
+        use = {c["bom-ref"]: next(p["value"] for p in c["properties"] if p["name"] == "ecdat:usageContext") for c in document["components"]}
+        assert [use[a["bom-ref"]] for a in assets] == roles

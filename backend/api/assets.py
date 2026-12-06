@@ -7,7 +7,7 @@ import math
 import uuid
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import func
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models.db_models import Asset, AuditEvent, Recommendation, Scan
@@ -20,7 +20,7 @@ from backend.models.schemas import (
 from backend.engine.risk import calculate_mosca_ratio, get_mosca_tier
 from backend.engine.context import infer_artifact_type
 from backend.engine.readiness import assess_readiness
-from backend.engine.transitions import assess_transition
+from backend.engine.transition_evidence import assess_transition_inputs, transition_input
 from backend.engine.normalizer import build_cyclonedx_document
 from backend.engine.strategy import NETWORK_CONTEXT_ASSUMPTION, build_migration_strategy
 
@@ -315,12 +315,20 @@ def update_asset_context(
     db: Session = Depends(get_db),
 ):
     """Let an operator confirm the use context and re-plan the migration."""
+    if db.get_bind().dialect.name == "sqlite":
+        # SQLite has no row locks; take its writer reservation before any reads.
+        db.execute(text("BEGIN IMMEDIATE"))
     db_asset = db.query(Asset).filter(
         (Asset.id == asset_id) | (Asset.bom_ref == asset_id)
     ).first()
     if not db_asset:
         raise HTTPException(status_code=404, detail=f"Asset '{asset_id}' not found")
 
+    # All edits for one scan share this lock, including edits of different assets.
+    scan = db.query(Scan).filter(Scan.id == db_asset.scan_id).with_for_update().one_or_none()
+    if scan is None:
+        raise HTTPException(status_code=404, detail="The asset's scan no longer exists")
+    db.refresh(db_asset)
     asset_dict = json.loads(db_asset.asset_json)
     enrichment = dict(asset_dict.get("ecdatEnrichment", {}))
     primitive_category = db_asset.primitive_category or enrichment.get("artifactType", "algorithm")
@@ -372,8 +380,18 @@ def update_asset_context(
     if evidence.get("network"):
         strategy["assumptions"].append(NETWORK_CONTEXT_ASSUMPTION)
 
+    inputs = evidence.get("transitionInputs")
+    if not inputs:
+        inputs = [transition_input(db_asset.name, usage_context, key_size_bits=evidence.get("keySizeBits"),
+            certificate_facts=enrichment.get("certificateFacts"), artifact_type=artifact_type,
+            network=evidence.get("network"))]
+        evidence["transitionInputs"] = inputs
+    if payload.usageContext is not None:
+        evidence["transitionPurposeOverride"] = payload.usageContext
+    posture = assess_transition_inputs(inputs, compliance_target=compliance_target,
+        override_usage=evidence.get("transitionPurposeOverride"))
     enrichment.update({
-        "transitionPosture": assess_transition(db_asset.name, usage_context, key_size_bits=evidence.get("keySizeBits") or (enrichment.get("certificateFacts") or {}).get("keySizeBits"), compliance_target=compliance_target),
+        "transitionPosture": posture,
         "usageContext": usage_context,
         "contextConfidence": 1.0,
         "artifactType": artifact_type,
@@ -429,11 +447,21 @@ def update_asset_context(
     ))
     # Keep the interchange snapshot aligned with the saved operator reassessment.
     db.flush()
-    scan = db.get(Scan, db_asset.scan_id)
     if scan:
         saved_assets = db.query(Asset).filter(Asset.scan_id == db_asset.scan_id).all()
         canonical = [CanonicalCBOMAsset.model_validate(json.loads(a.asset_json)) for a in saved_assets]
-        scan.raw_cbom_json = build_cyclonedx_document(scan.id, canonical).model_dump_json(by_alias=True)
+        document = build_cyclonedx_document(scan.id, canonical)
+        previous = json.loads(scan.raw_cbom_json or "{}")
+        serial = previous.get("serialNumber")
+        if isinstance(serial, str) and serial.startswith("urn:uuid:"):
+            try:
+                uuid.UUID(serial[9:])
+                document.serialNumber = serial
+            except ValueError:
+                pass
+        version = previous.get("version", 0)
+        document.version = version + 1 if isinstance(version, int) and not isinstance(version, bool) and version >= 1 else 1
+        scan.raw_cbom_json = document.model_dump_json(by_alias=True)
     db.commit()
 
     return get_asset_detail(asset_id, db)

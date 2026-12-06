@@ -18,7 +18,7 @@ from backend.models.schemas import (
 from backend.engine.risk import evaluate_risk
 from backend.engine.recommend import generate_recommendation
 from backend.engine.standards import classify
-from backend.engine.transitions import assess_transition
+from backend.engine.transition_evidence import assess_transition_inputs, transition_input
 from backend.engine.context import build_context, infer_artifact_type
 from backend.engine.hndl import assess_hndl
 from backend.engine.readiness import assess_readiness
@@ -280,7 +280,6 @@ def normalize_findings(
                 classicalStatus=classical_status,
                 quantumStatus=quantum_status,
                 standardsMaturity=assessment["standardsMaturity"],
-                transitionPosture=assess_transition(can_name, usage_context, key_size_bits=f.keySizeBits, compliance_target=compliance_target),
                 migrationAction=strategy["action"],
                 migrationPhase=strategy["phase"],
                 complianceTarget=compliance_target,
@@ -302,6 +301,9 @@ def normalize_findings(
                     "detectionTier": f.detectionTier,
                     "mode": f.mode,
                     "keySizeBits": f.keySizeBits,
+                    "transitionInputs": [transition_input(can_name, usage_context, key_size_bits=f.keySizeBits,
+                        certificate_facts=f.certificateFacts, artifact_type=artifact_type, raw_signal=f.rawSignal,
+                        network=f.networkFacts, explicit_purpose=bool(f.usageContext))],
                     "protocol": f.protocol,
                     "sourceModule": f.sourceModule,
                     "referencedPaths": f.referencedPaths,
@@ -331,10 +333,20 @@ def normalize_findings(
                 "ecdatEnrichment": enrichment,
             }
         else:
+            evidence = grouped_assets[group_key]["ecdatEnrichment"].evidence
+            item = transition_input(can_name, f.usageContext or "unknown", key_size_bits=f.keySizeBits,
+                certificate_facts=f.certificateFacts, artifact_type=f.artifactType or infer_artifact_type(f.primitiveCategory, f.usageContext or "unknown"), raw_signal=f.rawSignal,
+                network=f.networkFacts, explicit_purpose=bool(f.usageContext))
+            if item not in evidence["transitionInputs"]:
+                evidence["transitionInputs"].append(item)
             # Deduplicate occurrence
             existing_locs = {(o.location, o.line) for o in grouped_assets[group_key]["occurrences"]}
             if (occ.location, occ.line) not in existing_locs:
                 grouped_assets[group_key]["occurrences"].append(occ)
+
+    for data in grouped_assets.values():
+        enriched = data["ecdatEnrichment"]
+        enriched.transitionPosture = assess_transition_inputs(enriched.evidence["transitionInputs"], compliance_target=enriched.complianceTarget)
 
     # Build canonical assets list
     canonical_list = [

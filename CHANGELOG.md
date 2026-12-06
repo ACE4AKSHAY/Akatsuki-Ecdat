@@ -20,6 +20,8 @@ Nothing pending.
 
 - Context reassessment now audits transition snapshots and rebuilds the exported CBOM in the same transaction as the saved asset change.
 - CBOM comparison includes meaningful transition changes while ignoring assessment/review timestamps and registry-version-only changes.
+- Transition evidence now preserves original SSH identifiers, observed purpose, grouped weak parameters and certificate-size fallback through context saves. Invalid source metadata fails closed; draft references cannot pass the release gate.
+- Concurrent same-scan context edits serialize before rebuilding the CBOM; revisions preserve the document serial and increment its version. Transition catalog profiles remain distinct from the requested migration-candidate profile.
 
 ## [1.4.0] - 2026-12-06
 

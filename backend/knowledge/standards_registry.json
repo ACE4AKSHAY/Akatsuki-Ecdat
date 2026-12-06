@@ -1577,7 +1577,8 @@
       "section": "4.1.1, Table 2",
       "minimumKeySizeBits": 2048,
       "deprecationAfterYear": 2030,
-      "disallowedAfterYear": 2035
+      "disallowedAfterYear": 2035,
+      "profile": "NIST-general"
     },
     {
       "id": "nist-8547-ecdsa-signing",
@@ -1587,7 +1588,8 @@
       "section": "4.1.1, Table 2",
       "minimumKeySizeBits": 224,
       "deprecationAfterYear": 2030,
-      "disallowedAfterYear": 2035
+      "disallowedAfterYear": 2035,
+      "profile": "NIST-general"
     },
     {
       "id": "nist-8547-eddsa-signing",
@@ -1597,7 +1599,8 @@
       "section": "4.1.1, Table 2",
       "minimumKeySizeBits": 255,
       "deprecationAfterYear": 2030,
-      "disallowedAfterYear": 2035
+      "disallowedAfterYear": 2035,
+      "profile": "NIST-general"
     },
     {
       "id": "nist-8547-rsa-key-establishment",
@@ -1607,7 +1610,8 @@
       "section": "4.1.2, Table 4",
       "minimumKeySizeBits": 2048,
       "deprecationAfterYear": 2030,
-      "disallowedAfterYear": 2035
+      "disallowedAfterYear": 2035,
+      "profile": "NIST-general"
     },
     {
       "id": "nist-8547-ecdh-key-establishment",
@@ -1617,7 +1621,8 @@
       "section": "4.1.2, Table 4",
       "minimumKeySizeBits": 224,
       "deprecationAfterYear": 2030,
-      "disallowedAfterYear": 2035
+      "disallowedAfterYear": 2035,
+      "profile": "NIST-general"
     },
     {
       "id": "nist-8547-dh-key-establishment",
@@ -1627,7 +1632,8 @@
       "section": "4.1.2, Table 4",
       "minimumKeySizeBits": 2048,
       "deprecationAfterYear": 2030,
-      "disallowedAfterYear": 2035
+      "disallowedAfterYear": 2035,
+      "profile": "NIST-general"
     }
   ]
 }

@@ -1,5 +1,6 @@
 """Dated, source-backed reference horizons; not a compliance/approval engine."""
 from datetime import date, datetime, timezone
+from functools import lru_cache
 import re
 from urllib.parse import urlsplit
 
@@ -7,7 +8,7 @@ from urllib.parse import urlsplit
 SCOPE = "NIST standards and guidelines; organizational applicability and parameter approval require review."
 
 
-def validate_transition_registry(registry: dict) -> list[str]:
+def validate_transition_registry(registry: dict, *, for_release: bool = True) -> list[str]:
     problems, source_by_id, seen = [], {}, set()
     sources, rules = registry.get("transitionSources", []), registry.get("transitionPolicies", [])
     if not isinstance(sources, list) or not sources or not isinstance(rules, list) or not rules:
@@ -28,7 +29,10 @@ def validate_transition_registry(registry: dict) -> list[str]:
             problems.append(f"{sid}: invalid source status")
         try:
             url = urlsplit(source.get("url", ""))
-            if url.scheme != "https" or not url.hostname or url.username or url.password:
+            host = (url.hostname or "").encode("idna").decode("ascii")
+            if (url.scheme != "https" or not host or url.username or url.password
+                    or any(c.isspace() for c in source["url"])
+                    or not re.fullmatch(r"[A-Za-z0-9.-]+", host) or url.port == 0):
                 raise ValueError
         except (ValueError, TypeError, AttributeError):
             problems.append(f"{sid}: source URL must be HTTPS without credentials")
@@ -65,8 +69,10 @@ def validate_transition_registry(registry: dict) -> list[str]:
                 problems.append(f"{rid}: ambiguous duplicate family/role policy")
             pairs.add(pair)
         source = source_by_id.get(rule.get("sourceId")) if isinstance(rule.get("sourceId"), str) else None
-        if not source or not isinstance(source.get("status"), str) or source["status"] not in {"final", "draft"}:
+        if not source or not isinstance(source.get("status"), str) or (for_release and source["status"] != "final"):
             problems.append(f"{rid}: missing or non-current source")
+        if rule.get("profile") != "NIST-general":
+            problems.append(f"{rid}: missing or unsupported transition profile")
         if not isinstance(rule.get("section"), str) or not rule["section"]:
             problems.append(f"{rid}: missing source section")
         years = [rule.get(key) for key in ("deprecationAfterYear", "disallowedAfterYear")]
@@ -80,12 +86,30 @@ def validate_transition_registry(registry: dict) -> list[str]:
     return problems
 
 
+@lru_cache(maxsize=1)
+def _validated_registry() -> dict:
+    from backend.engine.standards import get_registry
+    registry = get_registry()
+    problems = validate_transition_registry(registry)
+    if problems:
+        raise ValueError("Invalid transition registry: " + "; ".join(problems))
+    return registry
+
+
+def transition_purpose(usage_context: str) -> str:
+    return "signing" if usage_context in {"signing", "token-signing", "firmware-signing"} else usage_context
+
+
 def assess_transition(name: str, usage_context: str, *, key_size_bits: int | None = None,
                       compliance_target: str = "NIST-general", as_of: date | None = None,
                       registry: dict | None = None) -> dict:
     if registry is None:
-        from backend.engine.standards import get_registry
-        registry = get_registry()
+        registry = _validated_registry()
+    else:
+        problems = validate_transition_registry(registry, for_release=False)
+        if problems:
+            raise ValueError("Invalid transition registry: " + "; ".join(problems))
+    usage_context = transition_purpose(usage_context)
     day = as_of or datetime.now(timezone.utc).date()
     result = {"status": "not-covered", "referenceOnly": True, "profile": compliance_target,
               "scope": SCOPE, "assessedOn": day.isoformat(), "registryVersion": registry["registryVersion"],
@@ -117,6 +141,9 @@ def assess_transition(name: str, usage_context: str, *, key_size_bits: int | Non
                       note="The source is not current final policy; no operative transition dates are assessed.")
         return result
     explicit_rsa_size = re.fullmatch(r"RSA-(\d+)", clean)
+    if explicit_rsa_size and key_size_bits is not None and key_size_bits != int(explicit_rsa_size.group(1)):
+        result.update(status="needs-context", parameterStatus="conflicting-evidence", note="Named and reported key sizes disagree; resolve the evidence before applying a horizon.")
+        return result
     if key_size_bits is None and explicit_rsa_size:
         key_size_bits = int(explicit_rsa_size.group(1))
     if key_size_bits is not None:

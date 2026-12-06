@@ -44,11 +44,16 @@ def list_standards(
             or any(needle in alias.lower() for alias in full[entry["id"]].get("aliases", []))
         ]
 
+    transition_supported = complianceTarget == "NIST-general"
+    if not transition_supported:
+        entries = [{**entry, "transitionPolicies": []} for entry in entries]
     return {
         "registryVersion": summary["registryVersion"],
         "reviewedOn": summary["reviewedOn"],
-        "transitionSources": registry.get("transitionSources", []),
-        "transitionPolicies": registry.get("transitionPolicies", []),
+        "transitionProfile": "NIST-general",
+        "transitionProfileSupported": transition_supported,
+        "transitionSources": registry.get("transitionSources", []) if transition_supported else [],
+        "transitionPolicies": registry.get("transitionPolicies", []) if transition_supported else [],
         "complianceTarget": complianceTarget,
         "entries": entries,
         "migrationPaths": [
@@ -66,5 +71,5 @@ def get_standard(entry_id: str):
     registry = get_registry()
     policies = [r for r in registry.get("transitionPolicies", []) if r["entryId"] == entry_id]
     source_ids = {r["sourceId"] for r in policies}
-    return {**entry, "transitionPolicies": policies,
+    return {**entry, "transitionProfile": "NIST-general", "transitionPolicies": policies,
             "transitionSources": [s for s in registry.get("transitionSources", []) if s["id"] in source_ids]}

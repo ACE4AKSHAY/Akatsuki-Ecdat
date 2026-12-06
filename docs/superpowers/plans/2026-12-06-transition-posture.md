@@ -64,4 +64,10 @@ Files: client mapping/types, pure transition component/test, roadmap and asset d
 - Task 2: seven API/persistence/export/drift regressions observed RED then GREEN, including context/audit/CBOM consistency and legacy scans.
 - Task 3: missing component and dropped client metadata observed RED; 36 frontend tests and TypeScript/Vite production build GREEN.
 - Integrated check: 313 backend tests passed, one skipped, four existing dependency warnings in 97.22 seconds. Registry gate passed with 42 entries. Real CLI demo emitted nine assets/three Critical findings and validated against the official CycloneDX 1.6 schema.
-- Final independent review pending; no browser visual-validation claim is made.
+- Final independent review completed once for `a0b4ea0..fe3501f`; six Important findings and one combined Minor finding were evaluated. No re-review was dispatched.
+- Final: fixed original SSH identity/fixed group sizes, observed/confirmed purpose, signing subroles, relevant certificate fallback, zero/conflicting parameters and order-independent grouped evidence. Fifteen initial review regressions and the additional grouped-certificate regression observed RED→GREEN.
+- Final: fixed invalid source dates/URLs/references and draft release gating; validated default registry is cached, explicit previews validate before evaluation. Relevant pure regressions observed RED→GREEN.
+- Final: fixed concurrent same-scan edits using SQLite writer reservation and PostgreSQL scan-row locking before mutable reads. Concurrent API edits preserve both changes; the emitted lock statement compiles with FOR UPDATE. A live PostgreSQL instance was not tested.
+- Final: catalog profile ambiguity and lost CBOM revision identity regraded Important because they affect policy selection and snapshot provenance. Profile filtering/labels and serial-preserving version increments observed RED→GREEN. No deferred minors remain.
+- Final: routine-save zero preservation, catalog scope, serial/version and concurrent-edit API regressions observed RED→GREEN. Complete backend suite 333 passed, one skipped, four dependency warnings in 87.17 seconds. Frontend 36 tests/build remain valid; no frontend code changed in the review fixes.
+- Branch finishing preserves the user's existing decision: akshay only, no main merge or PR. Push and both CI workflow results pending.
