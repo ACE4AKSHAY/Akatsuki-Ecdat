@@ -221,15 +221,33 @@ def _confirm_one(hit: RawFinding, src: bytes) -> RawFinding | None:
         "detectionTier": "ast",
         "confidence": 0.95,
         "library": hit.library,
-        "rawSignal": text.strip(),
+        "rawSignal": _public_operation(call_node, src),
     }
     if "keySizeBits" in args:
         update["keySizeBits"] = args["keySizeBits"]
     if "mode" in args:
         update["mode"] = args["mode"]
     if "hashAlg" in args:
-        update["rawSignal"] = f"MessageDigest.getInstance({args['hashAlg']!r})"
+        update["rawSignal"] = "MessageDigest.getInstance(arguments omitted)"
     return hit.model_copy(update=update)
+
+
+def _public_operation(node, src: bytes) -> str:
+    """Closed API labels from AST fields; never copy call arguments into findings."""
+    def text(n):
+        return src[n.start_byte:n.end_byte].decode("utf-8", errors="replace") if n else ""
+    if node.type == "method_invocation":
+        method = text(node.child_by_field_name("name"))
+        if method == "getInstance" and text(node.child_by_field_name("object")) in {"Signature", "java.security.Signature"}:
+            return "Signature.getInstance(arguments omitted)"
+    else:
+        fn = node.child_by_field_name("function")
+        method = text(fn.child_by_field_name("attribute") or fn.child_by_field_name("property")) if fn and fn.type in {"attribute", "member_expression"} else text(fn) if fn and fn.type == "identifier" else ""
+    if method in {"createSign", "createVerify"}:
+        return f"{method}(arguments omitted)"
+    if method in {"sign", "verify", "exchange", "derive_shared_secret"}:
+        return f".{method}(arguments omitted)"
+    return "Source crypto API (arguments omitted)"
 
 
 def _byte_to_offset(src: bytes, line: int, col: int) -> int:

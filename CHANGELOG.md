@@ -21,6 +21,7 @@ Nothing pending.
 - M1 public findings redact literals and comments from legacy source signals; import confirmation no longer copies entire source lines into library evidence.
 - Current misuse priority and remediation survive timeline/context changes without inventing quantum status for key material. Drift comparisons retain separate source misuse sites.
 - Single-file scans use the same complete source pipeline as directory/ZIP scans. The demo now yields 11 assets, including its embedded key and ECB source pattern.
+- Final review tightened source labels and structured modes, lexical scope/mutation handling, function expressions, fill ranges and dimensional bounds. RSA provider placeholders no longer receive symmetric ECB remediation; explicit AES sizes are retained and generic IV configurations keep unknown strength. PDF timing and priority ordering honor current source remediation, and material assets keep every observed use occurrence.
 
 ## [1.5.0] - 2026-12-07
 

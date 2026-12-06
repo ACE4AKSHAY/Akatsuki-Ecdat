@@ -335,6 +335,8 @@ def normalize_findings(
                         "id": f.misuseFacts["identity"],
                         **({"size": f.misuseFacts["byteLength"] * 8} if f.misuseFacts.get("byteLength") else {}),
                     })
+            elif f.misuseFacts and f.detectedPrimitive == "Cipher IV configuration":
+                crypto_props = CryptoProperties(assetType="algorithm")
 
             grouped_assets[group_key] = {
                 "bom_ref": bom_ref,
@@ -471,7 +473,7 @@ def to_schema_component(asset: CanonicalCBOMAsset) -> Dict[str, Any]:
         "properties": properties,
     }
 
-    if crypto.assetType == "algorithm":
+    if crypto.assetType == "algorithm" and crypto.algorithmProperties is not None:
         algorithm = crypto.algorithmProperties
         component["cryptoProperties"] = {
             "assetType": "algorithm",

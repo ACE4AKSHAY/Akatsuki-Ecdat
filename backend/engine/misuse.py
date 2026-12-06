@@ -31,6 +31,7 @@ def apply_misuse_assessment(enrichment: dict) -> dict:
         migrationAction=action, migrationPhase=phase,
         recommendedReplacement=facts["remediation"], referenceStandard=facts["cwe"],
         recommendationMode="source-remediation", migrationComplexity="Medium",
+        relativeSizeDelta=None,
         vulnerabilityReason=f'{facts["title"]}. {facts["limitation"]}',
         strategyRationale=f'{facts["explanation"]} {facts["limitation"]}',
         candidates=[],

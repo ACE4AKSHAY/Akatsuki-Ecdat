@@ -21,13 +21,13 @@ from backend.scanners.source.tier2 import _parser
 LIMIT = 8192
 MAX_DEPTH = 32
 MAX_FILE = 2 * 1024 * 1024
-SECURITY_NAME = re.compile(r"(?:^|_)(?:key|secret|token|password|passwd|nonce|iv|seed)(?:$|_)|(?:Key|Secret|Token|Password|Nonce|IV)$", re.I)
+SECURITY_TOKENS = {"key", "secret", "token", "password", "passwd", "nonce", "iv", "seed"}
 PUBLIC_NAME = re.compile(r"public|certificate|cert_|fingerprint|key_id|keyid", re.I)
 CALLS = {"call", "call_expression", "method_invocation", "object_creation_expression", "new_expression"}
 STRINGS = {"string", "string_literal", "interpreted_string_literal", "raw_string_literal", "template_string", "concatenated_string"}
 ASSIGNMENTS = {"assignment", "assignment_expression", "short_var_declaration", "assignment_statement", "variable_declarator", "var_spec", "const_spec"}
 FUNCTIONS = {"function_definition", "function_declaration", "method_declaration", "constructor_declaration", "arrow_function", "function_expression", "lambda", "func_literal", "method_definition"}
-BRANCHES = {"if_statement", "for_statement", "while_statement", "do_statement", "try_statement", "switch_statement", "switch_expression", "select_statement", "with_statement", "for_in_statement", "enhanced_for_statement"}
+BRANCHES = {"if_statement", "for_statement", "while_statement", "do_statement", "try_statement", "switch_statement", "switch_expression", "select_statement", "with_statement", "for_in_statement", "enhanced_for_statement", "match_statement"}
 RULES = {
     "hardcoded-key": ("CWE-321", "Hardcoded cryptographic key", "A source constant reaches a recognized key parameter.", "Generate a fresh key using a CSPRNG, store it in a secret manager, and rotate any deployed copy."),
     "hardcoded-secret": ("CWE-798", "Potential embedded secret", "A security-related name and a sufficiently varied literal indicate a candidate secret.", "Review whether this is a real secret; if deployed, remove it from source, store it securely and rotate it."),
@@ -48,6 +48,11 @@ class Value:
 
 
 UNKNOWN = Value()
+
+
+def security_name(name):
+    words = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name).lower().split("_")
+    return bool(SECURITY_TOKENS.intersection(words))
 
 
 def _entropy(data: bytes) -> float:
@@ -80,7 +85,7 @@ class Analyzer:
             return UNKNOWN
         return Value("literal", value, node.start_byte, node.start_point.row + 1)
 
-    def emit(self, rule, node, value=UNKNOWN, *, potential=False, material=None, mode=None, primitive="AES"):
+    def emit(self, rule, node, value=UNKNOWN, *, potential=False, material=None, mode=None, primitive="AES", key_bits=None):
         cwe, title, explanation, remediation = RULES[rule]
         if rule == "constant-iv" and mode == "CBC":
             cwe = "CWE-329"
@@ -89,7 +94,7 @@ class Analyzer:
         identity = "m1-" + hashlib.sha256(f"{self.path.name}:{origin}:{'material' if material_rule else rule}".encode()).hexdigest()[:20]
         if rule == "hardcoded-key":
             self.findings.pop(("hardcoded-secret", value.origin), None)
-        if rule == "hardcoded-secret" and ("hardcoded-key", value.origin) in self.findings:
+        if rule == "hardcoded-secret" and any(k[0] == "hardcoded-key" and k[1] == value.origin for k in self.findings):
             return
         data = _bytes(value)
         facts = dict(ruleId=rule, identity=identity, certainty="potential" if potential else "observed",
@@ -105,9 +110,9 @@ class Analyzer:
             rawSignal=f"{title} (literal values redacted)", detectedPrimitive=("Embedded key material" if material_rule else primitive if rule in {"constant-iv", "ecb-mode"} else "Weak random material"),
             primitiveCategory="key-management" if material_rule or rule == "weak-random" else "symmetric-cipher",
             artifactType="related-crypto-material" if material_rule or rule == "weak-random" else "algorithm",
-            usageContext="key-management" if material_rule else "encryption", mode=mode,
+            usageContext="key-management" if material_rule else "encryption", mode=mode, keySizeBits=key_bits,
             confidence=0.65 if potential else 0.95, detectionTier="ast-dataflow", misuseFacts=facts)
-        self.findings[(rule, origin)] = finding
+        self.findings[(rule, origin, node.start_byte) if rule == "hardcoded-key" else (rule, origin)] = finding
 
     def invalidate(self, node, env):
         """Unknown calls/index writes may mutate all aliases of an argument."""
@@ -144,6 +149,9 @@ class Analyzer:
         if node is None or depth > MAX_DEPTH or node.has_error:
             return UNKNOWN
         typ, text = node.type, self.text(node)
+        if typ in FUNCTIONS:
+            self.statement(node, env)
+            return UNKNOWN
         if typ in {"identifier", "type_identifier"}:
             v = env.get(text, UNKNOWN)
             return replace(v, depth=v.depth + 1) if v.depth < MAX_DEPTH else UNKNOWN
@@ -190,9 +198,9 @@ class Analyzer:
                 pass
             return UNKNOWN
         if typ == "array_creation_expression":
-            dimensions = [n for n in self.walk(node) if n.type == "decimal_integer_literal"]
+            dimensions = [n for n in node.named_children if n.type == "dimensions_expr"]
             if re.match(r"new\s+byte\s*\[", text) and len(dimensions) == 1 and "{" not in text:
-                size = self.evaluate(dimensions[0], env)
+                size = self.evaluate(dimensions[0].named_children[0], env) if len(dimensions[0].named_children) == 1 else UNKNOWN
                 if size.kind == "literal" and 0 <= size.value <= LIMIT:
                     return self.literal(node, bytes(size.value))
             return UNKNOWN
@@ -247,20 +255,22 @@ class Analyzer:
         if weak:
             if name.endswith((".nextBytes", ".Read")):
                 self.fill(args_node, env, "weak", node)
+                return UNKNOWN
             return Value("weak", None, node.start_byte, node.start_point.row + 1)
         if name.startswith(("secrets.", "java.security.SecureRandom.", "crypto/rand.")) or name in {"os.urandom", "crypto.randomBytes", "crypto.randomFillSync"}:
             if name.endswith((".nextBytes", ".Read", ".randomFillSync")):
-                self.fill(args_node, env, "secure", node)
+                return self.fill(args_node, env, "secure", node, args if name == "crypto.randomFillSync" else None)
             return Value("secure", None, node.start_byte, node.start_point.row + 1)
         key, iv, mode, known = UNKNOWN, UNKNOWN, None, True
-        primitive = "AES"
+        primitive, key_bits = "AES", None
         if name in {"Crypto.Cipher.AES.new", "Cryptodome.Cipher.AES.new"}:
-            key, mode = keywords.get("key", get(0)), keywords.get("mode", get(1)).value
+            key, mode = keywords.get("key", get(0)), self.python_mode(keywords.get("mode", get(1)))
             iv = keywords.get("iv", keywords.get("IV", keywords.get("nonce", get(2))))
         elif name == "crypto.createCipheriv":
             key, iv = get(1), get(2)
             mode = self.mode(get(0))
             primitive = self.cipher_name(get(0))
+            key_bits = self.cipher_bits(get(0))
         elif name == "javax.crypto.spec.SecretKeySpec":
             key = get(0)
         elif name in {"cryptography.hazmat.primitives.ciphers.algorithms.AES", "crypto/aes.NewCipher"}:
@@ -284,10 +294,12 @@ class Analyzer:
                 self.emit("hardcoded-key", node, key, material="secret-key")
             if key.kind == "weak":
                 self.emit("weak-random", node, key, material="secret-key")
-            if mode == "ECB":
-                self.emit("ecb-mode", node, mode="ECB", primitive=primitive)
+            if primitive == "AES" and key_bits is None and (key_data := _bytes(key)) is not None and len(key_data) in {16, 24, 32}:
+                key_bits = len(key_data) * 8
+            if mode == "ECB" and (name != "javax.crypto.Cipher.getInstance" or primitive in {"AES", "DES", "3DES"}):
+                self.emit("ecb-mode", node, mode="ECB", primitive=primitive, key_bits=key_bits)
             if mode != "ECB" and _bytes(iv) is not None:
-                self.emit("constant-iv", node, iv, material="nonce" if mode in {"GCM", "CTR"} else "initialization-vector", mode=mode, primitive=primitive)
+                self.emit("constant-iv", node, iv, material="nonce" if mode in {"GCM", "CTR"} else "initialization-vector", mode=mode, primitive=primitive, key_bits=key_bits)
             if iv.kind == "weak":
                 self.emit("weak-random", node, iv, material="initialization-vector")
             return UNKNOWN
@@ -298,15 +310,38 @@ class Analyzer:
         self.invalidate(obj, env)
         return UNKNOWN
 
-    def fill(self, args_node, env, kind, node):
+    def fill(self, args_node, env, kind, node, args=None):
         if not args_node or not args_node.named_children:
-            return
+            return UNKNOWN
         arg = args_node.named_children[0]
         name = self.text(arg)
         previous = env.get(name, UNKNOWN)
+        replacement = Value(kind, None, node.start_byte, node.start_point.row + 1)
+        if args is not None and len(args) > 1:
+            offset = args[1].value if args[1].kind == "literal" and isinstance(args[1].value, int) else None
+            length = args[2].value if len(args) > 2 and args[2].kind == "literal" and isinstance(args[2].value, int) else None
+            data = _bytes(previous)
+            if length == 0:
+                return previous
+            if offset != 0 or (len(args) > 2 and (data is None or length != len(data))):
+                replacement = UNKNOWN
         for alias, value in list(env.items()):
             if alias == name or (previous.kind not in {"unknown", "symbol"} and value.kind not in {"unknown", "symbol"} and value.origin == previous.origin):
-                env[alias] = Value(kind, None, node.start_byte, node.start_point.row + 1)
+                env[alias] = replacement
+        return replacement
+
+    def python_mode(self, value):
+        if value.kind != "literal":
+            return None
+        if isinstance(value.value, int) and not isinstance(value.value, bool):
+            return {1:"ECB", 2:"CBC", 3:"CFB", 5:"OFB", 6:"CTR", 8:"CCM", 9:"EAX", 10:"SIV", 11:"GCM", 12:"OCB"}.get(value.value)
+        return value.value if value.value in {"ECB", "CBC", "GCM", "CTR", "CFB", "OFB", "CCM", "EAX", "SIV", "OCB"} else None
+
+    def cipher_bits(self, value):
+        if value.kind == "literal" and isinstance(value.value, str):
+            match = re.fullmatch(r"aes-(128|192|256)-(?:ecb|cbc|gcm|ctr|cfb|ofb)", value.value, re.I)
+            return int(match.group(1)) if match else None
+        return None
 
     def mode(self, value):
         if value.kind == "literal" and isinstance(value.value, str):
@@ -369,7 +404,16 @@ class Analyzer:
             return
         if self.imports(node, env):
             return
+        if node.type in {"class_definition", "class_declaration"}:
+            name = self.text(node.child_by_field_name("name"))
+            env[name] = UNKNOWN
+            body = node.child_by_field_name("body")
+            if body:
+                self.statement(body, dict(env))
+            return
         if node.type in FUNCTIONS:
+            if node.type in {"function_definition", "function_declaration"}:
+                env[self.text(node.child_by_field_name("name"))] = UNKNOWN
             # Do not treat outer values as local constants. Inherited import symbols
             # are invalidated by parameters and local bindings before body traversal.
             inner = {k: v for k, v in env.items() if v.kind == "symbol"}
@@ -384,7 +428,31 @@ class Analyzer:
                         target = n.child_by_field_name("left") or n.child_by_field_name("name")
                         if target and target.type == "identifier":
                             inner[self.text(target)] = UNKNOWN
+                    elif self.language == "python" and n.type in {"class_definition", "function_definition"}:
+                        inner[self.text(n.child_by_field_name("name"))] = UNKNOWN
                 self.statement(body, inner)
+            return
+        if node.type in {"block", "statement_block"} and self.language != "python":
+            local = dict(env)
+            declared, function_vars = set(), set()
+            def declarations(n):
+                if n != node and (n.type in FUNCTIONS or n.type in {"block", "statement_block", "class_declaration"}):
+                    return
+                if n.type in {"variable_declarator", "short_var_declaration", "var_spec", "const_spec"}:
+                    dest = n.child_by_field_name("name") or n.child_by_field_name("left")
+                    names = {self.text(c) for c in self.walk(dest) if c.type == "identifier"} if dest else set()
+                    if self.language in {"javascript", "typescript"} and n.parent.type == "variable_declaration":
+                        function_vars.update(names)
+                    else:
+                        declared.update(names)
+                for child in n.named_children:
+                    declarations(child)
+            declarations(node)
+            for child in node.named_children:
+                self.statement(child, local)
+            for name in set(env) | function_vars:
+                if name not in declared:
+                    env[name] = local.get(name, UNKNOWN)
             return
         if node.type in BRANCHES:
             for child in node.named_children:
@@ -392,6 +460,8 @@ class Analyzer:
             for n in self.walk(node):
                 if n.type in ASSIGNMENTS:
                     self.invalidate(n.child_by_field_name("left") or n.child_by_field_name("name"), env)
+                if n.type in {"class_definition", "class_declaration", "function_definition", "function_declaration"}:
+                    self.invalidate(n.child_by_field_name("name"), env)
             for key, value in list(env.items()):
                 if value.kind != "symbol":
                     env[key] = UNKNOWN
@@ -399,7 +469,8 @@ class Analyzer:
         if node.type in ASSIGNMENTS:
             target = node.child_by_field_name("left") or node.child_by_field_name("name")
             value_node = node.child_by_field_name("right") or node.child_by_field_name("value")
-            value = self.evaluate(value_node, env)
+            compound = any(child.type in {"+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", "**="} for child in node.children)
+            value = UNKNOWN if compound else self.evaluate(value_node, env)
             targets = target.named_children if target and target.type == "expression_list" else [target]
             for i, dest in enumerate(targets):
                 if dest is None:
@@ -417,15 +488,15 @@ class Analyzer:
                 env[name] = value if i == 0 else UNKNOWN
                 if value_node and (data := _bytes(value)) is not None:
                     private = b"-----BEGIN " in data and b"PRIVATE KEY-----" in data
-                    if private or (SECURITY_NAME.search(name) and not PUBLIC_NAME.search(name) and len(data) >= 16 and _entropy(data) >= 3.0):
+                    if private or (security_name(name) and not PUBLIC_NAME.search(name) and len(data) >= 16 and _entropy(data) >= 3.0):
                         self.emit("hardcoded-secret", dest, value, potential=True, material="private-key" if private else "credential")
-                if value.kind == "weak" and SECURITY_NAME.search(name) and not PUBLIC_NAME.search(name):
+                if value.kind == "weak" and security_name(name) and not PUBLIC_NAME.search(name):
                     self.emit("weak-random", dest, value, material="token")
             return
         if node.type in CALLS:
             self.evaluate(node, env)
             return
-        if node.type in {"augmented_assignment", "update_expression"}:
+        if node.type in {"augmented_assignment", "augmented_assignment_expression", "update_expression"}:
             self.invalidate(node, env)
             return
         if node.type in {"return_statement", "raise_statement", "throw_statement"}:
@@ -462,15 +533,13 @@ def scan_misuse(path: Path, scan_target_id: str) -> list[RawFinding]:
 
 
 def redact_signal(signal: str) -> str:
-    """Remove literals/comments from every public M1 signal, including fallbacks.
+    """Public evidence is a closed API label, never sanitized source text.
 
-    Algorithm/parameter fields are extracted before this step. Retaining an
-    apparent algorithm label here could disclose a key whose value is "AES".
-    API names remain available to purpose/context inference.
+    Regex redaction cannot cover nested templates, regexp literals or every
+    numeric syntax. Tier 2 builds these purpose labels from AST call fields.
     """
-    literal_or_comment = re.compile(
-        r"(?P<literal>(?:[bBrRuUfF]{0,2})(?:\"\"\"[\s\S]*?\"\"\"|'''[\s\S]*?'''|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|`[\s\S]*?`))"
-        r"|(?P<comment>\#[^\n]*|//[^\n]*|/\*[\s\S]*?\*/)"
-        r"|(?P<number>\b(?:0[xX][0-9a-fA-F]+|\d+(?:\.\d+)?)\b)"
-    )
-    return literal_or_comment.sub(lambda m: '"[REDACTED]"' if m.lastgroup == "literal" else "[REDACTED]", signal)
+    labels = {"Signature.getInstance(arguments omitted)", "MessageDigest.getInstance(arguments omitted)",
+              "createSign(arguments omitted)", "createVerify(arguments omitted)",
+              ".sign(arguments omitted)", ".verify(arguments omitted)",
+              ".exchange(arguments omitted)", ".derive_shared_secret(arguments omitted)"}
+    return signal if signal in labels else "Source crypto API (arguments omitted)"

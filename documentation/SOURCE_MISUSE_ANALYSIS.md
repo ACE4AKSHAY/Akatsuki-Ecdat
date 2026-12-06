@@ -54,9 +54,10 @@ Pydantic raw models and `shared/schemas/raw_finding.schema.json`.
 
 Unknown properties are rejected in `misuseFacts`. No source lines, literal
 contents, decoded bytes or value fingerprints are accepted as extra evidence.
-Algorithm fields are populated before raw signal redaction. Raw signals retain
-API structure; quoted literals, numeric literals and comments become redaction
-markers. Import confirmation does not copy a whole source line into `library`.
+Algorithm fields are populated before the public signal is built. Public signals
+use closed, parser-selected API/purpose labels with arguments omitted; they
+contain no source snippets. Mode values use a closed vocabulary, including
+supported numeric PyCryptodome constants. Import confirmation does not copy a whole source line into `library`.
 This change does not erase source files, uploaded inputs, Git history or reports
 created by earlier versions; it protects newly emitted M1 findings and their
 downstream representations.
@@ -96,9 +97,12 @@ The value domain covers literals, simple concatenation/repetition, aliases,
 selected value-preserving string/byte wrappers, Node hex/base64 decoding, known
 zero allocations and secure/weak random markers. Unknown expressions remain
 unknown. Ordinary simulation randomness is not flagged solely for using a PRNG.
-Known secure fills replace zero-buffer evidence; unknown calls/index writes
+Known full secure fills replace zero-buffer evidence; zero-length fills preserve
+it and partial/unknown fill ranges remain unknown; unknown calls/index writes
 invalidate affected values and aliases. Local parameters and shadowing do not
-inherit outer values. Branch joins conservatively discard value certainty.
+inherit outer values. Block scopes preserve outer bindings and branch joins
+conservatively discard value certainty. Function expressions/callbacks get
+their own local analysis scopes.
 No function-return, object-field, heap, cross-file or interprocedural dataflow
 is claimed.
 
@@ -114,7 +118,7 @@ flows require manual review or future analyzer extensions.
 
 M4 adds misuse identity to the algorithm/file grouping key, retaining separate
 misuse sites within a file. A literal promoted from a naming candidate to a
-recognized key use becomes one material asset. Identity uses the definition's
+recognized key use becomes one material asset with all observed use occurrences. Identity uses the definition's
 source position and file identity, not its value. Moving source positions may
 appear as added/removed findings; a same-position value change is not reliable
 proof of rotation. ECDAT intentionally stores no value digest for that comparison.

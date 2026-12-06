@@ -22,7 +22,7 @@ class RawFinding(BaseModel):
     lineNumber: Optional[int] = Field(None, description="Line number where signal was detected")
     language: Optional[str] = Field(None, description="Programming or markup language")
     library: Optional[str] = Field(None, description="Library name or package (e.g. pyca/cryptography)")
-    rawSignal: str = Field(..., description="Exact matched code string or banner")
+    rawSignal: str = Field(..., description="Matched signal or a closed API label with arguments omitted for public source findings")
     detectedPrimitive: str = Field(..., description="Canonical or raw detected primitive name (e.g. SHA1)")
     primitiveCategory: str = Field(..., description="Category: hash, asymmetric_kem, asymmetric_sig, symmetric, mac, kdf, protocol, cert")
     keySizeBits: Optional[int] = Field(None, description="Key length in bits if applicable")

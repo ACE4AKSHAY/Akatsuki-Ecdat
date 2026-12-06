@@ -78,4 +78,26 @@ Context overrides must preserve immutable source misuse evidence and guidance.
   algorithm-looking literals, because a key may have that value. API names and
   structured algorithm fields preserve inference. Cost: inspect exact code using
   its file/line location instead of the exported signal.
-- Fresh final branch review and remote CI pending.
+- Fresh final review completed against c60bf9b..92f01c1; the single fix pass is
+  verified by 23 backend regression cases observed RED -> GREEN and one frontend
+  priority regression observed RED -> GREEN. No reviewer findings remain deferred.
+- Fixed source disclosure via nested templates/regexp/numeric literals using
+  closed parser-selected public labels; structured mode allowlists prevent
+  transformation-string disclosure and accept supported numeric modes safely.
+- Fixed lexical block/class/function shadowing, match joins, compound writes,
+  function expressions/callbacks, full/zero/partial random fills and unresolved
+  dimensions; corrected security-name boundaries and symmetric ECB applicability.
+- Removed guessed generic-IV strength/PQC size metadata, retained explicit AES
+  sizes, preserved all material use locations and corrected PDF timing.
+- Regraded priority sorting and missing material use locations Important: hidden
+  urgent assets and incomplete remediation locations affect the operator's work.
+  Both were fixed with failing regression tests; no deferred minors remain.
+- Ruling: the review's successful surrogate probe requires no separate fix.
+  Cross-file taint, runtime credential validity/reuse and arbitrary decoders remain
+  outside this bounded static analyzer. Cost: unsupported flows need manual review;
+  the technical guide states this and no runtime verification is claimed.
+- Final full backend: 403 passed, one skipped, four dependency warnings in 88.46
+  seconds. Frontend 40 tests and production build pass. Registry and actual
+  headless demo CBOM validate; demo has 11 assets (3 Critical, 2 High, 6 Medium).
+- Branch finishing follows the existing user decision: push only akshay, no main
+  merge or pull request. Remote workflow results are reported with delivery.
