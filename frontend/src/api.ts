@@ -13,9 +13,18 @@ export function computeAssetTier(r: number, autoEsc: boolean): RiskTier {
 export function computeAllAssetsWithZ(assets: FrontendAsset[], z: number): FrontendAsset[] {
   return assets.map(a => {
     const r = Number(((a.x + a.y) / (z > 0 ? z : 8.0)).toFixed(4));
-    const tier = computeAssetTier(r, a.autoEsc);
+    const tier = computeAssetRiskTier(a, r);
     return { ...a, r, tier };
   });
+}
+
+export function computeAssetRiskTier(asset: FrontendAsset, r: number): RiskTier {
+  const base = computeAssetTier(r, asset.autoEsc);
+  const facts = asset.misuseFacts;
+  if (!facts) return base;
+  const floor = facts.certainty === 'potential' ? 'medium' : 'high';
+  if (asset.type === 'Key material' || asset.algo === 'Cipher IV configuration') return floor;
+  return base === 'critical' ? base : floor === 'high' || base === 'high' ? 'high' : 'medium';
 }
 
 // Map backend canonical asset to FrontendAsset
@@ -27,7 +36,7 @@ export function mapBackendAssetToFrontend(backendItem: any): FrontendAsset {
   return {
     id: backendItem['bom-ref'] || backendItem.id,
     name: backendItem.name || 'Cryptographic Asset',
-    type: cp.assetType === 'algorithm' ? 'Algorithm' : (cp.assetType === 'certificate' ? 'Certificate' : 'Protocol'),
+    type: cp.assetType === 'related-crypto-material' ? 'Key material' : cp.assetType === 'algorithm' ? 'Algorithm' : (cp.assetType === 'certificate' ? 'Certificate' : 'Protocol'),
     algo: backendItem.name,
     rec: enc.recommendedReplacement || 'Review required',
     std: enc.referenceStandard || '—',
@@ -64,6 +73,7 @@ export function mapBackendAssetToFrontend(backendItem: any): FrontendAsset {
     evidence: enc.evidence || {},
     networkFacts: enc.evidence?.network || undefined,
     transitionPosture: enc.transitionPosture || undefined,
+    misuseFacts: enc.evidence?.misuse || undefined,
     relatedAssetRefs: enc.relatedAssetRefs || [],
   };
 }

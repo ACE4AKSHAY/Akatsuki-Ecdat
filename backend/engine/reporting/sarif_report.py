@@ -41,6 +41,9 @@ def _uri(path: str) -> str:
 
 
 def _message(asset: Dict[str, Any]) -> str:
+    misuse = asset.get("misuse")
+    if misuse:
+        return f'{misuse["title"]} ({misuse["certainty"]} source pattern). {misuse["explanation"]} {misuse["remediation"]} {misuse["limitation"]}'
     target = asset.get("recommended_replacement") or "review required"
     context = asset.get("usage_context") or "unknown"
     classical = asset.get("classical_status") or "unknown"
@@ -59,6 +62,9 @@ def build_sarif(scan_id: str, version: str, assets_data: List[Dict[str, Any]]) -
     for asset in assets_data:
         action = asset.get("migration_action") or "manual-review"
         rule_id = _rule_id(action)
+        misuse = asset.get("misuse")
+        if misuse:
+            rule_id = f'ECDAT/misuse/{misuse["ruleId"]}'
         if rule_id not in rules:
             rules[rule_id] = {
                 "id": rule_id,
@@ -75,6 +81,11 @@ def build_sarif(scan_id: str, version: str, assets_data: List[Dict[str, Any]]) -
                 "helpUri": _TOOL_URI,
                 "properties": {"action": action},
             }
+            if misuse:
+                rules[rule_id].update(name=misuse["ruleId"], shortDescription={"text": misuse["title"]},
+                    fullDescription={"text": misuse["explanation"]},
+                    helpUri=f'https://cwe.mitre.org/data/definitions/{misuse["cwe"].split("-")[1]}.html',
+                    properties={"action": action, "tags": ["security", misuse["cwe"]]})
 
         tier = asset.get("risk_tier") or "Low"
         result: Dict[str, Any] = {
@@ -99,6 +110,8 @@ def build_sarif(scan_id: str, version: str, assets_data: List[Dict[str, Any]]) -
             },
         }
         file_path = asset.get("file_path")
+        if misuse:
+            result["properties"]["misuse"] = misuse
         if file_path:
             region: Dict[str, Any] = {}
             if asset.get("line_number"):

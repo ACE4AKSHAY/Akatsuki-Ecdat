@@ -13,7 +13,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from backend.models.misuse import validate_misuse
 
 SourceModule = Literal[
     "M1_source_scanner",
@@ -23,6 +24,7 @@ SourceModule = Literal[
 ]
 
 DetectionTier = Literal[
+    "ast-dataflow",
     "regex",
     "ast",
     "manifest",
@@ -77,6 +79,9 @@ class RawFinding(BaseModel):
     certificateFacts: Optional[Dict[str, Any]] = None
     referencedPaths: Optional[List[str]] = None
     networkFacts: Optional[Dict[str, Any]] = None
+    misuseFacts: Optional[Dict[str, Any]] = None
+
+    _validate_misuse = field_validator("misuseFacts")(validate_misuse)
 
     def to_dict(self) -> dict:
         """Serialise with explicit `null`s for N/A fields (CONTRACT §1 rule)."""

@@ -4,6 +4,7 @@ Strictly conforms to ECDAT — CONTRACT.md and CycloneDX 1.6 CBOM standard.
 """
 from typing import Optional, List, Literal, Any, Dict
 from pydantic import BaseModel, Field, ConfigDict, field_validator
+from backend.models.misuse import validate_misuse
 
 
 # ==============================================================================
@@ -35,6 +36,9 @@ class RawFinding(BaseModel):
     certificateFacts: Optional[Dict[str, Any]] = Field(None, description="Parsed X.509 facts for certificate findings")
     referencedPaths: Optional[List[str]] = Field(None, description="Paths referenced by a config directive (e.g. ssl_certificate)")
     networkFacts: Optional[Dict[str, Any]] = Field(None, description="Imported endpoint, sensor, tested coverage, and explicit configuration comparison")
+    misuseFacts: Optional[Dict[str, Any]] = Field(None, description="Redacted static misuse evidence; observed source patterns or potential naming/entropy candidates")
+
+    _validate_misuse = field_validator("misuseFacts")(validate_misuse)
 
 
 # ==============================================================================
@@ -56,7 +60,8 @@ class CryptoProperties(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     assetType: str = "algorithm"
-    algorithmProperties: AlgorithmProperties
+    algorithmProperties: Optional[AlgorithmProperties] = None
+    relatedCryptoMaterialProperties: Optional[Dict[str, Any]] = None
     oid: Optional[str] = None
 
 
@@ -194,7 +199,7 @@ class AssetContextUpdateRequest(BaseModel):
         "key-management", "certificate", "data-protection", "unknown",
     ]] = None
     artifactType: Optional[Literal[
-        "algorithm", "certificate", "protocol", "library", "hardware-module", "cloud-service", "key-reference",
+        "algorithm", "certificate", "protocol", "library", "hardware-module", "cloud-service", "key-reference", "related-crypto-material",
     ]] = None
     complianceTarget: Optional[Literal["NIST-general", "CNSA2.0"]] = None
     protocol: Optional[str] = None

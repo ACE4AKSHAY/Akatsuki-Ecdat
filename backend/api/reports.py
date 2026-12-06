@@ -45,11 +45,17 @@ def export_scan_report(
             payload = {}
         enrichment = payload.get("ecdatEnrichment", {})
         crypto = payload.get("cryptoProperties", {})
-        algorithm = crypto.get("algorithmProperties", {})
+        algorithm = crypto.get("algorithmProperties") or {}
+        misuse = enrichment.get("evidence", {}).get("misuse") or {}
         network = enrichment.get("evidence", {}).get("network") or {}
         configuration = network.get("configuration") or {}
         assets_data.append({
             "id": a.id,
+            "misuse": misuse or None,
+            "misuse_rule": misuse.get("ruleId", ""),
+            "misuse_certainty": misuse.get("certainty", ""),
+            "misuse_cwe": misuse.get("cwe", ""),
+            "misuse_limitation": misuse.get("limitation", ""),
             "bom_ref": a.bom_ref,
             "type": crypto.get("assetType", ""),
             "name": a.name,

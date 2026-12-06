@@ -26,16 +26,44 @@
         "M10_network_report_scanner"
       ]
     },
-    "scanTargetId": { "type": "string" },
-    "filePath": { "type": "string" },
-    "lineNumber": { "type": "integer", "minimum": 1 },
-    "language": {
-      "type": ["string", "null"],
-      "enum": ["python", "java", "javascript", "typescript", "go", "go-mod", "manifest", null]
+    "scanTargetId": {
+      "type": "string"
     },
-    "library": { "type": ["string", "null"] },
-    "rawSignal": { "type": "string" },
-    "detectedPrimitive": { "type": "string" },
+    "filePath": {
+      "type": "string"
+    },
+    "lineNumber": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "language": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "python",
+        "java",
+        "javascript",
+        "typescript",
+        "go",
+        "go-mod",
+        "manifest",
+        null
+      ]
+    },
+    "library": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rawSignal": {
+      "type": "string"
+    },
+    "detectedPrimitive": {
+      "type": "string"
+    },
     "primitiveCategory": {
       "type": "string",
       "enum": [
@@ -51,9 +79,24 @@
         "key-management"
       ]
     },
-    "keySizeBits": { "type": ["integer", "null"], "minimum": 1 },
-    "mode": { "type": ["string", "null"] },
-    "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "keySizeBits": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "mode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
     "detectionTier": {
       "type": "string",
       "enum": [
@@ -66,14 +109,202 @@
         "config-parse",
         "iac-parse",
         "cert-parse",
-        "network-report"
+        "network-report",
+        "ast-dataflow"
       ]
     },
-    "usageContext": { "type": ["string", "null"] },
-    "artifactType": { "type": ["string", "null"] },
-    "protocol": { "type": ["string", "null"] },
-    "certificateFacts": { "type": ["object", "null"] },
-    "referencedPaths": { "type": ["array", "null"], "items": { "type": "string" } },
-    "networkFacts": { "type": ["object", "null"] }
+    "usageContext": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "artifactType": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "protocol": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "certificateFacts": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "referencedPaths": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "networkFacts": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "misuseFacts": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/MisuseFacts"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "definitions": {
+    "MisuseFacts": {
+      "additionalProperties": false,
+      "properties": {
+        "ruleId": {
+          "enum": [
+            "hardcoded-key",
+            "hardcoded-secret",
+            "weak-random",
+            "ecb-mode",
+            "constant-iv"
+          ],
+          "title": "Ruleid",
+          "type": "string"
+        },
+        "identity": {
+          "pattern": "^m1-[0-9a-f]{20}$",
+          "title": "Identity",
+          "type": "string"
+        },
+        "certainty": {
+          "enum": [
+            "observed",
+            "potential"
+          ],
+          "title": "Certainty",
+          "type": "string"
+        },
+        "cwe": {
+          "enum": [
+            "CWE-321",
+            "CWE-798",
+            "CWE-338",
+            "CWE-327",
+            "CWE-329",
+            "CWE-1204"
+          ],
+          "title": "Cwe",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "explanation": {
+          "title": "Explanation",
+          "type": "string"
+        },
+        "remediation": {
+          "title": "Remediation",
+          "type": "string"
+        },
+        "limitation": {
+          "title": "Limitation",
+          "type": "string"
+        },
+        "materialType": {
+          "anyOf": [
+            {
+              "enum": [
+                "secret-key",
+                "private-key",
+                "credential",
+                "token",
+                "initialization-vector",
+                "nonce"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Materialtype"
+        },
+        "sourceLine": {
+          "minimum": 1,
+          "title": "Sourceline",
+          "type": "integer"
+        },
+        "sinkLine": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sinkline"
+        },
+        "traceDepth": {
+          "maximum": 32,
+          "minimum": 0,
+          "title": "Tracedepth",
+          "type": "integer"
+        },
+        "byteLength": {
+          "anyOf": [
+            {
+              "maximum": 8192,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bytelength"
+        },
+        "entropyBitsPerByte": {
+          "anyOf": [
+            {
+              "maximum": 8,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entropybitsperbyte"
+        }
+      },
+      "required": [
+        "ruleId",
+        "identity",
+        "certainty",
+        "cwe",
+        "title",
+        "explanation",
+        "remediation",
+        "limitation",
+        "sourceLine",
+        "traceDepth"
+      ],
+      "type": "object"
+    }
   }
 }

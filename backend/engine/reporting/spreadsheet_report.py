@@ -53,6 +53,10 @@ COLUMNS = [
     ("transition_scope", "Transition Reference Scope"),
     ("transition_source_status", "Transition Source Status"),
     ("transition_registry_version", "Transition Registry Version"),
+    ("misuse_rule", "Source Misuse Rule"),
+    ("misuse_certainty", "Source Misuse Certainty"),
+    ("misuse_cwe", "Source Misuse CWE"),
+    ("misuse_limitation", "Source Misuse Limitation"),
 ]
 
 
@@ -103,6 +107,7 @@ def export_csv(scan_id: str, assets_data: List[Dict[str, Any]]) -> Tuple[bytes, 
             a.get("resolved_address", ""),
             a.get("network_sni", ""),
             *[a.get(key, "") for key in ("transition_status", "deprecation_on", "disallowed_on", "transition_assessed_on", "transition_source", "transition_scope", "transition_source_status", "transition_registry_version")],
+            *[a.get(key, "") for key in ("misuse_rule", "misuse_certainty", "misuse_cwe", "misuse_limitation")],
         ])
 
     content = output.getvalue().encode("utf-8")
@@ -196,6 +201,7 @@ def export_xlsx(scan_id: str, assets_data: List[Dict[str, Any]]) -> Tuple[bytes,
             a.get("resolved_address", ""),
             a.get("network_sni", ""),
             *[a.get(key, "") for key in ("transition_status", "deprecation_on", "disallowed_on", "transition_assessed_on", "transition_source", "transition_scope", "transition_source_status", "transition_registry_version")],
+            *[a.get(key, "") for key in ("misuse_rule", "misuse_certainty", "misuse_cwe", "misuse_limitation")],
         ]
 
         for col_idx, val in enumerate(row_values, 1):

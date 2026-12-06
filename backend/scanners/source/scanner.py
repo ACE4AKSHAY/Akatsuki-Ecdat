@@ -14,6 +14,7 @@ from typing import Iterable
 from backend.scanners._finding import RawFinding
 from backend.scanners.source.tier1 import iter_source_files, scan_file
 from backend.scanners.source.tier2 import confirm
+from backend.scanners.source.tier3 import scan_misuse, redact_signal
 
 
 def _gather_tier1(root: Path, scan_target_id: str) -> list[RawFinding]:
@@ -28,5 +29,10 @@ def scan_repository(path: str | Path, scan_target_id: str) -> list[RawFinding]:
     root = Path(path)
     if not root.exists():
         return []
-    t1 = _gather_tier1(root, scan_target_id)
-    return confirm(t1)
+    return [finding for path in iter_source_files(root) for finding in scan_source_file(path, scan_target_id)]
+
+
+def scan_source_file(path: str | Path, scan_target_id: str) -> list[RawFinding]:
+    path = Path(path)
+    findings = [*confirm(scan_file(path, scan_target_id=scan_target_id)), *scan_misuse(path, scan_target_id)]
+    return [f.model_copy(update={"rawSignal": redact_signal(f.rawSignal)}) for f in findings]

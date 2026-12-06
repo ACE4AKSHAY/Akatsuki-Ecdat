@@ -86,6 +86,20 @@ describe('migration assessment', () => {
 });
 
 describe('risk parity', () => {
+  it('keeps source material risk independent of the quantum timeline and maps its evidence', () => {
+    const facts = { ruleId: 'hardcoded-key', certainty: 'observed', title: 'Hardcoded cryptographic key' };
+    const asset = mapBackendAssetToFrontend({ cryptoProperties: { assetType: 'related-crypto-material' },
+      ecdatEnrichment: { moscaX: 5, moscaY: .5, moscaRiskTier: 'High', evidence: { misuse: facts } } });
+    expect(asset.type).toBe('Key material');
+    expect(asset.misuseFacts).toEqual(facts);
+    expect(computeAllAssetsWithZ([asset], 50)[0].tier).toBe('high');
+    expect(computeAllAssetsWithZ([asset], .5)[0].tier).toBe('high');
+  });
+  it('keeps heuristic secrets at review priority when the timeline changes', () => {
+    const asset = mapBackendAssetToFrontend({ cryptoProperties: { assetType: 'related-crypto-material' },
+      ecdatEnrichment: { evidence: { misuse: { ruleId: 'hardcoded-secret', certainty: 'potential' } } } });
+    expect(computeAllAssetsWithZ([asset], 50)[0].tier).toBe('medium');
+  });
   it.each([[.5999,'low'],[.6,'medium'],[.9,'high'],[1.2,'critical']])('maps %s to %s', (r,tier) => expect(computeAssetTier(Number(r),false)).toBe(tier));
   it('preserves escalation and rounds ratios like the API', () => {
     const a=mapBackendAssetToFrontend({name:'MD5',ecdatEnrichment:{moscaX:5,moscaY:.25,autoEscalated:true}});

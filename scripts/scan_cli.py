@@ -89,6 +89,7 @@ def main() -> int:
             crypto = payload.get("cryptoProperties", {})
             assets.append({
                 "id": a.id,
+                "misuse": enrichment.get("evidence", {}).get("misuse"),
                 "bom_ref": a.bom_ref,
                 "name": a.name,
                 "file_path": a.file_path,

@@ -6,8 +6,9 @@ import { MigrationPlan } from '../components/MigrationPlan';
 import { ReadinessBreakdown } from '../components/ReadinessBreakdown';
 import { NetworkEvidence } from '../components/NetworkEvidence';
 import { TransitionReference } from '../components/TransitionReference';
+import { SourceMisuseEvidence } from '../components/SourceMisuseEvidence';
 import { formatYears } from '../format';
-import { fetchAssetDetail, updateAssetContext, mapBackendAssetToFrontend } from '../api';
+import { fetchAssetDetail, updateAssetContext, mapBackendAssetToFrontend, computeAssetRiskTier } from '../api';
 
 interface AssetDetailPageProps {
   asset: FrontendAsset;
@@ -22,7 +23,7 @@ const USAGE_OPTIONS = [
   'integrity', 'password-storage', 'key-establishment', 'transport', 'key-management',
   'certificate', 'data-protection',
 ];
-const ARTIFACT_OPTIONS = ['algorithm', 'certificate', 'protocol', 'library', 'hardware-module', 'cloud-service', 'key-reference'];
+const ARTIFACT_OPTIONS = ['algorithm', 'certificate', 'protocol', 'library', 'hardware-module', 'cloud-service', 'key-reference', 'related-crypto-material'];
 
 export const AssetDetailPage: React.FC<AssetDetailPageProps> = ({
   asset,
@@ -63,8 +64,8 @@ export const AssetDetailPage: React.FC<AssetDetailPageProps> = ({
   }, [shown.usageContext, shown.artifactType]);
 
   const r = (shown.x + shown.y) / z;
-  const isCritical = shown.autoEsc || r >= 1.2;
-  const tier = shown.tier || (isCritical ? 'critical' : (r >= 0.9 ? 'high' : (r >= 0.6 ? 'medium' : 'low')));
+  const tier = computeAssetRiskTier(shown, r);
+  const isCritical = tier === 'critical';
 
   async function saveContext() {
     if (!assetId) return;
@@ -117,6 +118,7 @@ export const AssetDetailPage: React.FC<AssetDetailPageProps> = ({
       <AssessmentBadges asset={shown} />
       <NetworkEvidence facts={shown.networkFacts} />
       <TransitionReference posture={shown.transitionPosture} />
+      <SourceMisuseEvidence facts={shown.misuseFacts} />
 
       {/* Ratio Callout */}
       <div
@@ -127,11 +129,11 @@ export const AssetDetailPage: React.FC<AssetDetailPageProps> = ({
         }`}
       >
         <div>
-          <div className="text-[12.5px] font-medium opacity-85">Mosca's inequality: X + Y &gt; Z</div>
+          <div className="text-[12.5px] font-medium opacity-85">{shown.type === 'Key material' ? 'Quantum scenario inputs — algorithm identity is unknown' : "Mosca's inequality: X + Y > Z"}</div>
           <div className="text-[13px] mt-[2px]">
             {formatYears(shown.x)} yrs shelf-life + {formatYears(shown.y)} yrs migration{' '}
             {shown.x + shown.y > z ? '>' : '≤'} {formatYears(z)} yr threat timeline —{' '}
-            {shown.autoEsc
+            {shown.misuseFacts ? 'Source misuse priority remains in effect independently of this quantum scenario.' : shown.autoEsc
               ? 'Classically broken primitive, immediate deprecation required.'
               : (shown.x + shown.y > z ? 'past the threshold, migrate now.' : 'within safety threshold.')}
           </div>
@@ -197,7 +199,7 @@ export const AssetDetailPage: React.FC<AssetDetailPageProps> = ({
               </select>
             </label>
             <label className="text-[12px] text-ink-soft">Artifact
-              <select value={artifact} disabled={saving} onChange={e => setArtifact(e.target.value)} className="block mt-1 border border-border rounded-sm p-1.5 bg-surface text-ink">
+              <select value={artifact} disabled={saving || shown.type === 'Key material'} onChange={e => setArtifact(e.target.value)} className="block mt-1 border border-border rounded-sm p-1.5 bg-surface text-ink">
                 {ARTIFACT_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
               </select>
             </label>

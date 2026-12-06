@@ -18,6 +18,7 @@ from backend.models.schemas import (
     CanonicalCBOMAsset,
 )
 from backend.engine.risk import calculate_mosca_ratio, get_mosca_tier
+from backend.engine.misuse import apply_misuse_assessment, effective_misuse_tier
 from backend.engine.context import infer_artifact_type
 from backend.engine.readiness import assess_readiness
 from backend.engine.transition_evidence import assess_transition_inputs, transition_input
@@ -202,6 +203,7 @@ def list_assets(
                 current_tier = "Critical"
             else:
                 current_tier = get_mosca_tier(r_dyn)
+            current_tier = effective_misuse_tier(enrichment, current_tier)
 
             enrichment["moscaZ"] = z
             enrichment["moscaR"] = r_dyn
@@ -347,6 +349,8 @@ def update_asset_context(
     )
     compliance_target = payload.complianceTarget or enrichment.get("complianceTarget", "NIST-general")
     evidence = dict(enrichment.get("evidence") or {})
+    if evidence.get("misuse") and asset_dict.get("cryptoProperties", {}).get("assetType") == "related-crypto-material" and payload.artifactType not in (None, "related-crypto-material"):
+        raise HTTPException(status_code=422, detail="Observed source material type cannot be overridden; rescan changed source to update the evidence.")
     sensor_protocol = (evidence.get("network") or {}).get("protocol")
     if sensor_protocol and payload.protocol and payload.protocol != sensor_protocol:
         raise HTTPException(status_code=422, detail="The observed sensor protocol cannot be overridden; import new evidence to change it.")
@@ -408,6 +412,10 @@ def update_asset_context(
         "strategyRationale": strategy["rationale"],
         "evidence": evidence,
     })
+    enrichment = apply_misuse_assessment(enrichment)
+    # Source remediation remains authoritative when the operator changes context.
+    strategy.update(action=enrichment["migrationAction"], phase=enrichment["migrationPhase"],
+        candidates=enrichment["candidates"], playbook=enrichment["playbook"], assumptions=enrichment["assumptions"])
     asset_dict["ecdatEnrichment"] = enrichment
     db_asset.asset_json = json.dumps(asset_dict)
     db_asset.usage_context = usage_context
@@ -419,6 +427,8 @@ def update_asset_context(
 
     rec = db.query(Recommendation).filter(Recommendation.asset_id == db_asset.id).first()
     if rec:
+        rec.recommended_algorithm = enrichment["recommendedReplacement"]
+        rec.reference_standard = enrichment["referenceStandard"]
         rec.action = strategy["action"]
         rec.phase = strategy["phase"]
         rec.candidates_json = json.dumps(strategy["candidates"])

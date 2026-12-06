@@ -27,12 +27,14 @@ def test_cli_scan_produces_cbom_and_sarif(tmp_path):
     cbom = json.loads((output / "cbom.json").read_text(encoding="utf-8"))
     assert cbom["bomFormat"] == "CycloneDX"
     assert cbom["specVersion"] == "1.6"
-    assert len(cbom["components"]) == 9
+    assert len(cbom["components"]) == 11
+    assert any(c["cryptoProperties"]["assetType"] == "related-crypto-material" for c in cbom["components"])
 
     sarif = json.loads((output / "results.sarif").read_text(encoding="utf-8"))
     assert sarif["version"] == "2.1.0"
-    assert len(sarif["runs"][0]["results"]) == 9
-    assert "assets: 9" in result.stdout
+    assert len(sarif["runs"][0]["results"]) == 11
+    assert any(r["ruleId"] == "ECDAT/misuse/hardcoded-key" for r in sarif["runs"][0]["results"])
+    assert "assets: 11" in result.stdout
     assert "Critical" in result.stdout
 
 

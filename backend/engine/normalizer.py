@@ -23,6 +23,7 @@ from backend.engine.context import build_context, infer_artifact_type
 from backend.engine.hndl import assess_hndl
 from backend.engine.readiness import assess_readiness
 from backend.engine.strategy import NETWORK_CONTEXT_ASSUMPTION, build_migration_strategy
+from backend.engine.misuse import apply_misuse_assessment, MATERIAL_RULES
 
 CANONICAL_ALGORITHM_MAP = {
     "SHA1": ("SHA-1", "1.3.14.3.2.26", "hash", ["digest"], 80, 0),
@@ -155,6 +156,8 @@ def normalize_findings(
         
         # Grouping key: by canonical algorithm and file path
         group_key = f"{can_name}::{f.filePath}"
+        if f.misuseFacts:
+            group_key += f"::{f.misuseFacts['identity']}"
         if f.networkFacts:
             group_key += f"::{f.networkFacts['endpoint']}::{f.networkFacts['identity']}"
         
@@ -308,6 +311,7 @@ def normalize_findings(
                     "sourceModule": f.sourceModule,
                     "referencedPaths": f.referencedPaths,
                     **({"network": f.networkFacts} if f.networkFacts else {}),
+                    **({"misuse": f.misuseFacts} if f.misuseFacts else {}),
                 },
             )
 
@@ -324,6 +328,13 @@ def normalize_findings(
                 ),
                 oid=oid,
             )
+            if f.misuseFacts and f.misuseFacts["ruleId"] in MATERIAL_RULES:
+                crypto_props = CryptoProperties(assetType="related-crypto-material",
+                    relatedCryptoMaterialProperties={
+                        "type": f.misuseFacts.get("materialType", "key"),
+                        "id": f.misuseFacts["identity"],
+                        **({"size": f.misuseFacts["byteLength"] * 8} if f.misuseFacts.get("byteLength") else {}),
+                    })
 
             grouped_assets[group_key] = {
                 "bom_ref": bom_ref,
@@ -347,6 +358,7 @@ def normalize_findings(
     for data in grouped_assets.values():
         enriched = data["ecdatEnrichment"]
         enriched.transitionPosture = assess_transition_inputs(enriched.evidence["transitionInputs"], compliance_target=enriched.complianceTarget)
+        data["ecdatEnrichment"] = EcdatEnrichment.model_validate(apply_misuse_assessment(enriched.model_dump()))
 
     # Build canonical assets list
     canonical_list = [
@@ -476,6 +488,11 @@ def to_schema_component(asset: CanonicalCBOMAsset) -> Dict[str, Any]:
                 "nistQuantumSecurityLevel": algorithm.nistQuantumSecurityLevel,
             },
             **({"oid": crypto.oid} if crypto.oid else {}),
+        }
+    elif crypto.assetType == "related-crypto-material":
+        component["cryptoProperties"] = {
+            "assetType": "related-crypto-material",
+            "relatedCryptoMaterialProperties": crypto.relatedCryptoMaterialProperties,
         }
     else:
         component["cryptoProperties"] = {"assetType": crypto.assetType}

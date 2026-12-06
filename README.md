@@ -2,7 +2,7 @@
 
 ECDAT is a local React dashboard and FastAPI pipeline for discovering cryptographic assets in source code, dependency manifests, binary evidence, infrastructure configuration, certificates and container package inventories. It normalizes findings into a CycloneDX-aligned CBOM model, estimates migration urgency with Mosca's inequality, recommends review actions and exports reports.
 
-Current release: **1.5.0**. See the [changelog](CHANGELOG.md) for what changed and
+Current release: **1.6.0**. See the [changelog](CHANGELOG.md) for what changed and
 the [architecture reference](documentation/ARCHITECTURE.md) for how the modules
 fit together, and the [competitive landscape note](documentation/COMPETITIVE_LANDSCAPE_AND_ROADMAP.md)
 for the upgrade roadmap.
@@ -60,6 +60,7 @@ On Windows the backend equivalent is `.venv\Scripts\python.exe -m uvicorn backen
 - Read a CycloneDX or Trivy JSON package inventory; live image input additionally requires Trivy.
 - Import testssl.sh, SSLyze and server ssh-audit JSON, retaining endpoint evidence and comparing explicitly bound TLS configuration.
 - Run source, dependency/binary, infrastructure and certificate discovery through one pipeline.
+- Review hardcoded key/secret candidates, weak randomness, ECB and constant IV/nonce source patterns with bounded local tracing and redacted evidence. See the [module-wise design and technical guide](documentation/SOURCE_MISUSE_ANALYSIS.md).
 - Search and filter inventory, inspect asset evidence and review migration recommendations.
 - Review dated NIST transition reference horizons, source/scope and unknown applicability in asset detail and the migration roadmap.
 - Explore a temporary quantum threat timeline with years shown to at most two decimals and an explanation of X, Y and Z.
@@ -105,7 +106,7 @@ and how to sequence the work.
 
 ## Demonstration
 
-Choose **Local path** and scan `demo/workspace`. The supplied fixture produces **9 assets and 3 Critical findings** with the default assessment. `demo/image-inventory.json` is an offline container package example with **2 findings**. Relative paths resolve from the backend repository root.
+Choose **Local path** and scan `demo/workspace`. The supplied fixture produces **11 assets and 3 Critical findings** with the default assessment, including key material and an ECB source finding. `demo/image-inventory.json` is an offline container package example with **2 findings**. Relative paths resolve from the backend repository root.
 
 Choose **Network report** and scan `demo/network` for a synthetic three-endpoint example with an explicit TLS configuration mismatch. The [network discovery guide](documentation/NETWORK_DISCOVERY.md) includes the technical design, developer ownership, upload format and headless commands.
 
@@ -178,7 +179,7 @@ ecdat.bat test
 
 Or run `.venv/bin/python scripts/launcher.py test` on macOS/Linux. The individual checks are `.venv/bin/pytest -q`, `npm test` and `npm run build` (the npm commands run in `frontend`). Pytest uses a temporary database and worker state directory. An optional `ECDAT_TEST_DATABASE_URL` must point only to dedicated test data.
 
-Local verification for 1.5.0 passes **333 backend tests (one skipped) and 36 frontend tests**, plus a production build, on Windows with Python 3.10 and Node 22. Capacity tests complete a 101 MiB workspace with 10,002 files, a 101 MiB ZIP upload and a 21 MiB image inventory. They also check configurable limits, cleanup and timeout handling. A contract test keeps the committed [openapi.json](openapi.json) in lockstep with the generated schema, and the emitted CBOM is validated against the official CycloneDX 1.6 JSON schema (vendored in the repository) in tests and CI. The [CI workflow](.github/workflows/ci.yml) runs the backend suite on Windows and Linux across Python 3.10 and 3.12, the frontend unit tests, the production build, the registry policy check and the CBOM validation. The [compatibility workflow](.github/workflows/compatibility.yml) checks Windows batch setup, tests, build, a 21 MiB upload through the LAN proxy and shutdown. Check the Actions result for your revision. A second device on your network must still verify firewall/router reachability.
+Local verification for 1.6.0 passes **380 backend tests (one skipped) and 39 frontend tests**, plus a production build, on Windows with Python 3.10 and Node 22. Capacity tests complete a 101 MiB workspace with 10,002 files, a 101 MiB ZIP upload and a 21 MiB image inventory. They also check configurable limits, cleanup and timeout handling. A contract test keeps the committed [openapi.json](openapi.json) in lockstep with the generated schema, and the emitted CBOM is validated against the official CycloneDX 1.6 JSON schema (vendored in the repository) in tests and CI. The [CI workflow](.github/workflows/ci.yml) runs the backend suite on Windows and Linux across Python 3.10 and 3.12, the frontend unit tests, the production build, the registry policy check and the CBOM validation. The [compatibility workflow](.github/workflows/compatibility.yml) checks Windows batch setup, tests, build, a 21 MiB upload through the LAN proxy and shutdown. Check the Actions result for your revision. A second device on your network must still verify firewall/router reachability.
 
 For CI pipelines outside this repository, the composite GitHub Action ([action.yml](action.yml)) runs a headless discovery scan and uploads `cbom.json` plus `results.sarif`:
 

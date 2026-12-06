@@ -90,7 +90,7 @@ def main():
                         break
                     time.sleep(.25)
                 assert scan['status'] == 'completed', scan
-                assert scan['assetCount'] == 9, scan
+                assert scan['assetCount'] == 11, scan
                 for fmt in ('pdf', 'csv', 'xlsx', 'json'):
                     status, body = request(lan + f'/api/reports/{scan_id}?format={fmt}', token)
                     assert status == 200 and len(body) > 50

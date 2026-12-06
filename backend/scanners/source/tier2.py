@@ -18,6 +18,7 @@ import tree_sitter_go as tsgo
 import tree_sitter_java as tsjava
 import tree_sitter_javascript as tsjs
 import tree_sitter_python as tspy
+import tree_sitter_typescript as tsts
 from tree_sitter import Language, Parser
 
 from backend.scanners._finding import RawFinding
@@ -35,7 +36,8 @@ _LANG_PTRS = {
     "python": tspy.language(),
     "java": tsjava.language(),
     "javascript": tsjs.language(),
-    "typescript": tsjs.language(),
+    "typescript": tsts.language_typescript(),
+    "tsx": tsts.language_tsx(),
     "go": tsgo.language(),
 }
 
@@ -202,7 +204,7 @@ def _confirm_one(hit: RawFinding, src: bytes) -> RawFinding | None:
             return hit.model_copy(update={
                 "detectionTier": "ast",
                 "confidence": 0.85,
-                "library": snippet.strip().strip('"'),
+                "library": hit.library,
             })
         return None
     text = src[call_node.start_byte:call_node.end_byte].decode("utf-8", errors="replace")

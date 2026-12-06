@@ -61,6 +61,7 @@ export interface TransitionPosture {
 }
 
 export interface FrontendAsset {
+  misuseFacts?: MisuseFacts;
   transitionPosture?: TransitionPosture | null;
   networkFacts?: NetworkFacts;
   id?: string;
@@ -103,6 +104,23 @@ export interface FrontendAsset {
   certificateFacts?: CertificateFacts;
   evidence?: Record<string, unknown>;
   relatedAssetRefs?: string[];
+}
+
+export interface MisuseFacts {
+  ruleId: string;
+  identity: string;
+  certainty: 'observed' | 'potential';
+  cwe: string;
+  title: string;
+  explanation: string;
+  remediation: string;
+  limitation: string;
+  materialType?: string;
+  sourceLine: number;
+  sinkLine?: number;
+  traceDepth: number;
+  byteLength?: number;
+  entropyBitsPerByte?: number;
 }
 
 export interface NetworkFacts {

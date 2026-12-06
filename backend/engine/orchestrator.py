@@ -115,7 +115,7 @@ def run_scan_pipeline_sync(
                 scan_id=scan_id,
                 bom_ref=asset_obj.bom_ref,
                 name=asset_obj.name,
-                primitive_category=crypto_props.algorithmProperties.primitive,
+                primitive_category=crypto_props.algorithmProperties.primitive if crypto_props.algorithmProperties else "key-management",
                 file_path=primary_loc,
                 line_number=primary_line,
                 library=None,

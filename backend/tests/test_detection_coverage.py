@@ -134,7 +134,7 @@ def test_normalizer_merges_variants_into_one_canonical_asset():
 
 def test_cipher_mode_is_captured_for_ecb_usage():
     findings = scan_repository(SEED / "python" / "real_findings.py", "test_run")
-    aes = [f for f in findings if f.detectedPrimitive == "AES"]
+    aes = [f for f in findings if f.detectedPrimitive == "AES" and f.detectionTier == "ast"]
     assert len(aes) == 1
     assert aes[0].mode == "ECB"
     assert aes[0].keySizeBits == 128

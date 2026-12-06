@@ -101,5 +101,11 @@ Rules for B (M4/M5/M6):
 
 ## 3. What “locked” means
 
+Additive 1.6.0 amendment: the root `CONTRACT.md` and
+`shared/schemas/raw_finding.schema.json` define optional secret-free
+`misuseFacts`, detection tier `ast-dataflow`, and canonical related material
+assets without algorithm properties or literal values. Existing required fields
+remain compatible. See `documentation/SOURCE_MISUSE_ANALYSIS.md` for A/B/C ownership.
+
 - Once everyone has read this file once at kickoff, nobody edits it solo. If a field genuinely needs to change mid-day, say so out loud / in the group chat first — B has final say since B’s modules are the ones on both sides of the wire.
 - If you (A or C) discover the real shape needs a field this file doesn’t have, don’t just add it and push — flag it to B, B updates this file, then everyone re-pulls before continuing.

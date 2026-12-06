@@ -33,7 +33,7 @@ def _asset_view(asset: Asset) -> Dict[str, Any]:
 def _fingerprint(view: Dict[str, Any]) -> tuple:
     posture = view.get("transitionPosture")
     semantic_posture = {k: v for k, v in posture.items() if k not in {"assessedOn", "registryVersion", "sourceReviewedOn"}} if posture else None
-    return tuple(view[key] for key in _CHANGE_KEYS) + (json.dumps(view.get("networkEvidence"), sort_keys=True), json.dumps(semantic_posture, sort_keys=True))
+    return tuple(view[key] for key in _CHANGE_KEYS) + (json.dumps(view.get("networkEvidence"), sort_keys=True), json.dumps(semantic_posture, sort_keys=True), json.dumps(view.get("sourceMisuse"), sort_keys=True))
 
 
 def _collect(db: Session, scan_id: str) -> Dict[tuple, Dict[str, Any]]:
@@ -53,9 +53,12 @@ def _collect(db: Session, scan_id: str) -> Dict[tuple, Dict[str, Any]]:
             network = enrichment.get("evidence", {}).get("network") or {}
         except (TypeError, ValueError):
             network, enrichment = {}, {}
-        identity = (row.name, row.file_path, network.get("identity", ""))
+        misuse = enrichment.get("evidence", {}).get("misuse") or {}
+        identity = (row.name, row.file_path, network.get("identity", ""), misuse.get("identity", ""))
         view = _asset_view(row)
         view["transitionPosture"] = enrichment.get("transitionPosture")
+        if misuse:
+            view["sourceMisuse"] = misuse
         if network:
             view["networkEndpoint"] = network.get("endpoint")
             view["resolvedAddress"] = network.get("resolvedAddress")
@@ -82,7 +85,7 @@ def diff_cbom(
     for name, view in current.items():
         baseline_view = baseline.get(name)
         if baseline_view and _fingerprint(view) != _fingerprint(baseline_view):
-            changed_keys = _CHANGE_KEYS + ("transitionPosture",) + (("networkEvidence",) if "networkEvidence" in view else ())
+            changed_keys = _CHANGE_KEYS + ("transitionPosture",) + (("networkEvidence",) if "networkEvidence" in view else ()) + (("sourceMisuse",) if "sourceMisuse" in view or "sourceMisuse" in baseline_view else ())
             changed.append({
                 "name": view["name"],
                 "filePath": view["filePath"],

@@ -8,6 +8,20 @@ All notable changes to ECDAT are recorded here. The format follows
 
 Nothing pending.
 
+## [1.6.0] - 2026-12-07
+
+### Added
+
+- Roadmap item 8: bounded Tier-3 source misuse analysis across Python, Java, JavaScript, TypeScript and Go, covering literal keys/secret candidates, security-context weak PRNG flows, ECB and constant IV/nonce parameters.
+- Additive validated misuse evidence, observed/potential certainty, local alias tracing and genuine TypeScript/TSX grammars. No target-code execution or full taint-analysis claim.
+- CycloneDX 1.6 related material assets without values, source-specific SARIF rules, spreadsheet evidence fields, detail cards and a three-developer design/technical guide.
+
+### Fixed
+
+- M1 public findings redact literals and comments from legacy source signals; import confirmation no longer copies entire source lines into library evidence.
+- Current misuse priority and remediation survive timeline/context changes without inventing quantum status for key material. Drift comparisons retain separate source misuse sites.
+- Single-file scans use the same complete source pipeline as directory/ZIP scans. The demo now yields 11 assets, including its embedded key and ECB source pattern.
+
 ## [1.5.0] - 2026-12-07
 
 ### Added
